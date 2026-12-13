@@ -81,7 +81,7 @@ export default async function EditorPage({
   const { data } = await supabase
     .from('users')
     .select(
-      'id, base_name, plan, grace_expires_at, brand_name, workshop_slug, logo_thumb_url, deleted_at, whatsapp_e164',
+      'id, base_name, plan, grace_expires_at, brand_name, workshop_slug, logo_thumb_url, deleted_at, whatsapp_e164, created_at',
     )
     .eq('id', user.id)
     .maybeSingle<UserRecord>();
@@ -102,6 +102,7 @@ export default async function EditorPage({
     exists: Boolean(data),
     baseName: data?.base_name || 'MI TALLER',
     brandName: data?.brand_name ?? null,
+    createdAt: data?.created_at ?? null,
     workshopSlug: workshopSlugOrFallback(data?.workshop_slug),
     plan,
     graceExpiresAt: data?.grace_expires_at ?? null,

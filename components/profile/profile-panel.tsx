@@ -427,7 +427,10 @@ export default function ProfilePanel({
       </section>
 
       {/* Nombre comercial (R3: prefilled con el derivado) ------------------ */}
-      <section className="rounded-xl border border-line bg-panel p-4">
+      <section
+        id="nombre-comercial"
+        className="scroll-mt-24 rounded-xl border border-line bg-panel p-4"
+      >
         <h3 className="text-sm font-semibold uppercase tracking-[.14em] text-muted-strong">
           Nombre comercial
         </h3>

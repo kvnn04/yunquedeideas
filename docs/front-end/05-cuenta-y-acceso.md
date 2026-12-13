@@ -119,12 +119,13 @@ No muestra email ni opciones de seguridad.
 
 ### 2.5 Aviso de perfil incompleto (editor)
 
-`components/profile/profile-completion-banner.tsx` se muestra debajo del header de `/editor`, sin bloquear la edición.
+`components/profile/profile-welcome.tsx` se monta debajo del header de `/editor` y tiene dos modos según la antigüedad de la cuenta:
 
-- Se dispara **solo** cuando `users.brand_name` está vacío. El WhatsApp es opcional: las notificaciones al taller van por email.
-- Copy: “Completá los datos de tu marca en Perfil para que tus enlaces y propuestas públicas aparezcan firmados con tu nombre.”
-- Botón “Completar perfil” → `/perfil`; cierre con `aria-label`.
-- El descarte se guarda en `localStorage` por usuario y dispositivo (`yunque:profile-banner-dismissed:v1:<userId>`). Si el nombre comercial se completa, el aviso desaparece aunque no se haya descartado.
+- **Cuenta nueva** (`users.created_at` ≤ 7 días) y `brand_name` vacío ⇒ modal de bienvenida “Que tus enlaces lleven tu nombre”, con el nombre comercial como dato principal y logo/WhatsApp como pasos opcionales. CTA “Completar mi perfil” → `/perfil#nombre-comercial`; “Ahora no” posterga.
+- **Cuenta existente** con `brand_name` vacío ⇒ banner no bloqueante con el mismo CTA.
+- Si `brand_name` está completo, no se muestra nada. Si falta, el enlace usa `base_name` (derivado de Google/email) como respaldo.
+- La postergación se guarda por usuario y dispositivo en `localStorage` (`yunque:profile-welcome:v2:<userId>`) y dura **7 días**. Completar el nombre comercial oculta el aviso de inmediato.
+- El ancla `#nombre-comercial` vive en la sección del Perfil (`profile-panel.tsx`).
 
 ---
 
@@ -390,7 +391,7 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 | --- | --- |
 | Home pública | `app/page.tsx`, `components/home/plan-comparison.tsx` |
 | Presentación de planes | `lib/plans/presentation.ts`, `components/plans/plan-badge.tsx` |
-| Aviso de perfil incompleto | `components/profile/profile-completion-banner.tsx` |
+| Aviso de perfil incompleto | `components/profile/profile-welcome.tsx` |
 | Página de acceso | `app/auth/page.tsx` |
 | Formulario de acceso | `components/auth/auth-overlay.tsx` |
 | Callback | `app/auth/callback/route.ts` |

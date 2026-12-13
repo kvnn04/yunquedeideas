@@ -36,7 +36,7 @@ import PaywallModal, { type PriceInfo } from '@/components/paywall/paywall-modal
 import QuoteModal from '@/components/quote/quote-modal';
 import { runFotoHdExport } from '@/components/quote/foto-hd';
 import PlanWatcher from '@/components/session/plan-watcher';
-import ProfileCompletionBanner from '@/components/profile/profile-completion-banner';
+import ProfileWelcome from '@/components/profile/profile-welcome';
 import { FREE_LINKS_COPY } from '@/lib/plans/presentation';
 import ProductSelector from '@/components/studio/product-selector';
 import DimensionsCard from '@/components/studio/dimensions-card';
@@ -92,6 +92,8 @@ export interface ShellProfile {
   baseName: string;
   /** Nombre comercial definido en el Perfil (posición 2). */
   brandName: string | null;
+  /** Alta de la cuenta (ISO): distingue el modal de bienvenida del banner. */
+  createdAt: string | null;
   /** Slug único del nombre comercial para la URL pública (sin fila ⇒ `taller`). */
   workshopSlug: string;
   plan: Plan;
@@ -712,7 +714,11 @@ export default function EditorShell({
         wide
       />
 
-      <ProfileCompletionBanner userId={userId} brandName={profile.brandName} />
+      <ProfileWelcome
+        userId={userId}
+        brandName={profile.brandName}
+        createdAt={profile.createdAt}
+      />
 
       {projectUnavailable && (
         <div className="mx-auto mt-4 w-full max-w-[1440px] px-3 sm:px-5">

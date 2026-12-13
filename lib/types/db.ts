@@ -21,6 +21,8 @@ export interface UserRecord {
   logo_thumb_url: string | null;
   whatsapp_e164: string | null;
   deleted_at: string | null;
+  /** Alta de la cuenta: define si corresponde el modal de bienvenida. */
+  created_at?: string | null;
 }
 
 /** Fila de public.pricing_config (una fila: pro_monthly_ars, spec_pagos R3). */
