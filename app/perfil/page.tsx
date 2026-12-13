@@ -10,7 +10,7 @@ import { signedBrandingUrl } from '@/lib/supabase/service';
 import ProfilePanel from '@/components/profile/profile-panel';
 import PlanWatcher from '@/components/session/plan-watcher';
 import { reconcileUserCycle } from '@/lib/payments/reconcile';
-import { LEGAL_ENTITY, LEGAL_VERSIONS } from '@/lib/legal/config';
+import { LEGAL_VERSIONS } from '@/lib/legal/config';
 import type {
   PaymentRowView,
   PagoBanner,
@@ -215,7 +215,6 @@ export default async function ProfilePage({
           current: LEGAL_VERSIONS,
           accepted: latestAcceptance,
           stale: legalStale,
-          hours: LEGAL_ENTITY.hours,
         }}
         billing={{
           sub,

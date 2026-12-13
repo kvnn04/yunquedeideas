@@ -150,9 +150,8 @@ No muestra email ni opciones de seguridad.
 8. Instagram.
 9. Ubicación.
 10. Email verificado.
-11. “Tus derechos”.
-12. Zona de peligro.
-13. Footer legal compacto.
+11. Zona de peligro.
+12. Footer legal compacto.
 
 ### 3.3 Campos y validaciones
 

@@ -11,11 +11,8 @@ import {
   ImageOff,
   Mail,
   RefreshCw,
-  Scale,
-  ShieldCheck,
   Trash2,
   Phone,
-  UserMinus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -115,8 +112,6 @@ export default function ProfilePanel({
     current: { terms: string; privacy: string };
     accepted: { terms: string | null; privacy: string | null };
     stale: boolean;
-    /** Horario de atención electrónica (R13.14), configurable por env. */
-    hours: string;
   };
   initial: EditableFields;
   logo: LogoProps;
@@ -531,102 +526,6 @@ export default function ProfilePanel({
 
       {/* Seguridad: cambio de contraseña con verificación de la actual. */}
       <SecurityCard email={billing.accountEmail} hasPassword={hasPassword} />
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Posición 12: derechos del consumidor (R13.2/R13.10)              */}
-      {/* ---------------------------------------------------------------- */}
-      <section
-        aria-labelledby="derechos-consumidor"
-        className="rounded-xl border border-accent/25 bg-panel p-4"
-      >
-        <h3
-          id="derechos-consumidor"
-          className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-accent"
-        >
-          <Scale className="h-4 w-4" aria-hidden /> Tus derechos
-        </h3>
-        <p className="mt-2 text-base leading-relaxed text-foreground/90">
-          Sin login, sin justificar el motivo y sin llamadas obligatorias. Atención electrónica:{' '}
-          {legal.hours}.
-        </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <a
-            href={LEGAL_LINKS.withdrawal}
-            className="rounded-lg border border-line bg-surface-soft px-3 py-2.5 transition hover:border-accent/50 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <span className="flex items-center gap-1.5 text-base font-semibold text-foreground">
-              <RefreshCw className="h-4 w-4 text-accent" aria-hidden /> Arrepentimiento
-            </span>
-            <span className="mt-1 block text-base leading-relaxed text-foreground/90">
-              10 días corridos, reembolso del ciclo completo.
-            </span>
-          </a>
-          <a
-            href={LEGAL_LINKS.cancellation}
-            className="rounded-lg border border-line bg-surface-soft px-3 py-2.5 transition hover:border-accent/50 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <span className="flex items-center gap-1.5 text-base font-semibold text-foreground">
-              <UserMinus className="h-4 w-4 text-accent" aria-hidden /> Baja de servicio
-            </span>
-            <span className="mt-1 block text-base leading-relaxed text-foreground/90">
-              Cancela el débito; el acceso sigue hasta el fin del ciclo pago.
-            </span>
-          </a>
-          <a
-            href={LEGAL_LINKS.privacyRights}
-            className="rounded-lg border border-line bg-surface-soft px-3 py-2.5 transition hover:border-accent/50 hover:bg-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <span className="flex items-center gap-1.5 text-base font-semibold text-foreground">
-              <ShieldCheck className="h-4 w-4 text-accent" aria-hidden /> Datos personales
-            </span>
-            <span className="mt-1 block text-base leading-relaxed text-foreground/90">
-              Acceso, rectificación, supresión u oposición en 5 días hábiles.
-            </span>
-          </a>
-        </div>
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-base leading-relaxed text-foreground/90">
-          <a
-            href={LEGAL_LINKS.terms}
-            className="underline decoration-accent/40 underline-offset-2 hover:text-accent"
-          >
-            Términos y Condiciones
-          </a>
-          <a
-            href={LEGAL_LINKS.privacy}
-            className="underline decoration-accent/40 underline-offset-2 hover:text-accent"
-          >
-            Política de Privacidad
-          </a>
-          <button
-            type="button"
-            onClick={() => setDangerOpen(true)}
-            className="underline decoration-accent/40 underline-offset-2 hover:text-danger"
-          >
-            Eliminar mi cuenta
-          </button>
-        </p>
-        <p className="mt-2 text-base leading-relaxed text-muted-strong">
-          También podés reclamar ante la{' '}
-          <a
-            href={LEGAL_LINKS.consumerDefense}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-accent/40 underline-offset-2 hover:text-accent"
-          >
-            Defensa del Consumidor
-          </a>{' '}
-          o la{' '}
-          <a
-            href={LEGAL_LINKS.aaip}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-accent/40 underline-offset-2 hover:text-accent"
-          >
-            AAIP
-          </a>
-          .
-        </p>
-      </section>
 
       {/* ---------------------------------------------------------------- */}
       {/* Zona de peligro (R8)                                              */}
