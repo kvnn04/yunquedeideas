@@ -2,8 +2,7 @@
  * FOTO HD (pos 9) — render HD limpio descargable con el MISMO protocolo de
  * export que la Ficha Técnica.
  * ÚNICA FUENTE: spec_detalle_del_modelo_en_ficha.md §3-R7 (ticket server-side
- * ligado al hash del snapshot) + R5 de spec_escala_y_alerta_de_desborde.md
- * (confirmación de desborde previa a CUALQUIER export, incluida la Foto HD).
+ * ligado al hash del snapshot).
  * ----------------------------------------------------------------------------
  * · El render sale de renderMateView (motor compartido con la ficha): las
  *   mismas 4 luces de la escena, el MISMO pipeline del grabado (compositor
@@ -20,7 +19,6 @@
  * ============================================================================ */
 
 import type { MateViewInput } from './ficha-render';
-import type { OverflowCheck } from '@/lib/overflow';
 import {
   ensureVerifiedTicket,
   EXPORT_ERR_RENDER,
@@ -30,32 +28,20 @@ import {
 export interface FotoHdApi {
   /** Insumos del render (estado de sesión leído por la shell). */
   view: Omit<MateViewInput, 'widthCss' | 'heightCss' | 'dpr'>;
-  /** Chequeo vigente derivado (null ⇒ sin diseño: nada que confirmar). */
-  check: OverflowCheck | null;
   /** R7: hash del snapshot capturado por la shell en el MISMO momento. */
   snapshotHash: string;
   /** §5: nomenclatura del archivo (resolveBranding.title canónico). */
   tallerTitle: string;
   productId: string;
-  /** Confirmación de desborde con los CTA EXACTOS ("Exportar de todas formas
-   *  / Volver a ajustar") — la shell responde con su mini-diálogo. */
-  confirmOverflow: (check: OverflowCheck) => Promise<boolean>;
   onPaywallRequest: () => void;
   onError: (msg: string) => void;
 }
 
 /**
- * Flujo COMPLETO de Foto HD: (1) confirmación de desborde honesta, (2) ticket
- * R7 completo, (3) render con escalada de dpr y (4) descarga + registro QA.
- * Devuelve true si el archivo se descargó.
+ * Flujo COMPLETO de Foto HD: (1) ticket R7 completo, (2) render con escalada de
+ * dpr y (3) descarga + registro QA. Devuelve true si el archivo se descargó.
  */
 export async function runFotoHdExport(api: FotoHdApi): Promise<boolean> {
-  /* R5 spec_escala: exportar con desborde confirmado ⇒ preguntar SIEMPRE antes. */
-  if (api.check && api.check.status === 'overflow') {
-    const proceed = await api.confirmOverflow(api.check);
-    if (!proceed) return false;
-  }
-
   /* R7 — ticket firmado + contra-verificación (402 ⇒ Paywall acá mismo). */
   const ticket = await ensureVerifiedTicket(api.snapshotHash, {
     onPaywallRequest: api.onPaywallRequest,

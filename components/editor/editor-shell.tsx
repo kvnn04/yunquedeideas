@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  AlertTriangle,
   ArrowRight,
   Box,
   Camera,
@@ -31,11 +30,7 @@ import { thermoAssetAspect } from '@/lib/compose-thermo-engraving';
 import { boxAssetAspect } from '@/lib/compose-box-print';
 import { boardAssetAspect } from '@/lib/compose-board-print';
 import { mateBoxAssetAspect } from '@/lib/compose-matebox-print';
-import { overflowBannerText, type OverflowCheck } from '@/lib/overflow';
-import { torpedoOverflowBannerText } from '@/lib/torpedo-design';
-import { captureFichaSnapshot, currentOverflowCheck } from '@/lib/quote/snapshot';
-import { torpedoDimensions } from '@/lib/torpedo-geometry';
-import { useDialogFocus } from '@/lib/ui/use-dialog-focus';
+import { captureFichaSnapshot } from '@/lib/quote/snapshot';
 import TopBar from '@/components/editor/top-bar';
 import PaywallModal, { type PriceInfo } from '@/components/paywall/paywall-modal';
 import QuoteModal from '@/components/quote/quote-modal';
@@ -105,10 +100,11 @@ export interface ShellProfile {
   whatsappE164: string | null;
 }
 
-/* Acciones pay-gated — pos 9: Foto HD y Ficha Técnica YA EXPORTAN (ticket R7
- * + confirmación de desborde). "Ficha" abre el modal #quoteModal para AMBOS
- * planes (FREE ve la grilla con candado: al exportar, el server responde 402
- * y abre el Paywall — jamás una decisión client-side). */
+/* Acciones pay-gated — pos 9: Foto HD y Ficha Técnica YA EXPORTAN (ticket R7).
+ * La Ficha mantiene su confirmación de desborde interna; Foto HD exporta
+ * directo. "Ficha" abre el modal #quoteModal para AMBOS planes (FREE ve la
+ * grilla con candado: al exportar, el server responde 402 y abre el Paywall —
+ * jamás una decisión client-side). */
 type GatedActionKind = 'foto' | 'ficha' | 'link';
 const GATED_ACTIONS: Array<{
   cap: Capability;
@@ -120,11 +116,6 @@ const GATED_ACTIONS: Array<{
   { cap: 'export.hd', label: 'Generar ficha técnica', icon: FileDown, action: 'ficha' },
   { cap: 'links.generate', label: 'Compartir con tu cliente', icon: Link2, action: 'link' },
 ];
-
-/* CTA del confirm de desborde para la Foto HD (R5 spec_escala). El publish del
- * Enlace Comercial (10A) manda los SUYOS desde su modal (PUBLISH_CONFIRM_CTAS):
- * la shell JAMÁS inventa la voz del llamador. */
-const FICHA_EXPORT_CTAS = ['Exportar de todas formas', 'Volver a ajustar'] as const;
 
 function graceDaysLeft(graceExpiresAt: string | null): number | null {
   if (!graceExpiresAt) return null;
@@ -224,35 +215,6 @@ export default function EditorShell({
   const [linkOpen, setLinkOpen] = useState(false);
   const [activeLinkId, setActiveLinkId] = useState<string | null>(null);
   const [activeLinkTitle, setActiveLinkTitle] = useState<string | null>(null);
-  /* R5 spec_escala + R7 10A: confirmación de desborde como mini-diálogo
-   * REUTILIZABLE — los CTA los manda el llamador (foto: "Exportar de todas
-   * formas"; publish del enlace: "Publicar de todas formas"). */
-  const [overflowConfirm, setOverflowConfirm] = useState<{
-    check: OverflowCheck;
-    ctas: readonly string[];
-  } | null>(null);
-  const overflowResolveRef = useRef<((ok: boolean) => void) | null>(null);
-
-  const askOverflowConfirm = useCallback(
-    (check: OverflowCheck, ctas: readonly string[] = FICHA_EXPORT_CTAS): Promise<boolean> => {
-      return new Promise((resolve) => {
-        overflowResolveRef.current = resolve;
-        setOverflowConfirm({ check, ctas });
-      });
-    },
-    [],
-  );
-
-  const answerOverflowConfirm = useCallback((ok: boolean) => {
-    setOverflowConfirm(null);
-    overflowResolveRef.current?.(ok);
-    overflowResolveRef.current = null;
-  }, []);
-
-  const overflowDialogRef = useDialogFocus<HTMLDivElement>(
-    overflowConfirm !== null,
-    () => answerOverflowConfirm(false),
-  );
 
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const router = useRouter();
@@ -635,7 +597,7 @@ export default function EditorShell({
     setPaywallOpen(true);
   }
 
-  /* ── Pos 9: FOTO HD — ticket R7 + confirmación de desborde + descarga ───── */
+  /* ── Pos 9: FOTO HD — ticket R7 + descarga ──────────────────────────────── */
   async function handleFotoHd(): Promise<void> {
     if (fotoBusy) return;
     setActionHint(null);
@@ -645,16 +607,6 @@ export default function EditorShell({
     const activeBox = isBoxProduct(activeProduct) ? activeProduct : null;
     const activeBoard = isBoardProduct(activeProduct) ? activeProduct : null;
     const activeMateBox = isMateBoxProduct(activeProduct) ? activeProduct : null;
-    /* Torpedo: el chequeo de la Foto HD usa la tira de la banda metálica fija,
-     * no la envolvente polar de la virola ni los sliders globales. */
-    const activeFixed = isTorpedoProduct(activeProduct) ? activeProduct.fixed : null;
-    const activeTorpedo = isTorpedoProduct(activeProduct) ? activeProduct : null;
-    const torpedoBandHeightMm = activeTorpedo
-      ? (() => {
-          const dims = torpedoDimensions(activeTorpedo);
-          return dims.bandEngravingTopY - dims.bandEngravingBaseY;
-        })()
-      : 0;
     const brand = resolveBranding(
       {
         brandName: profile.brandName,
@@ -663,46 +615,6 @@ export default function EditorShell({
       },
       { plan: profile.plan },
     );
-    const check = currentOverflowCheck({
-      hasDesignAsset: s.designAsset != null,
-      inkEnvelope: s.inkEnvelope,
-      inkScanDegraded: s.inkScanDegraded,
-      baseSideMm:
-        s.designAsset?.baseSideMm ??
-        activeFixed?.engravingOuterDiameterMm ??
-        s.extDiameter,
-      extDiameterMm: activeFixed?.engravingOuterDiameterMm ?? s.extDiameter,
-      intDiameterMm: activeFixed?.engravingInnerDiameterMm ?? s.intDiameter,
-      scalePct: s.design.scale,
-      thermo: activeThermo
-        ? {
-            spec: activeThermo.thermo,
-            offsetYPct: s.thermo.offsetYPct,
-            aspect: thermoAssetAspect(s.designAsset?.canvas ?? null),
-          }
-        : null,
-      box: activeBox
-        ? {
-            spec: activeBox.box,
-            rotationDeg: s.design.rotation,
-            aspect: boxAssetAspect(s.designAsset?.canvas ?? null),
-          }
-        : null,
-      board: activeBoard
-        ? {
-            spec: activeBoard.board,
-            rotationDeg: s.design.rotation,
-            aspect: boardAssetAspect(s.designAsset?.canvas ?? null),
-          }
-        : null,
-      matebox: activeMateBox
-        ? {
-            spec: activeMateBox.matebox,
-            aspect: mateBoxAssetAspect(s.designAsset?.canvas ?? null),
-          }
-        : null,
-      torpedo: activeTorpedo ? { bandHeightMm: torpedoBandHeightMm } : null,
-    });
     /* Hash ligado al contenido VIGENTE (R7): el mismo contrato de captura de
      * la ficha, sin observaciones (la foto no imprime texto). */
     const snap = captureFichaSnapshot({
@@ -729,7 +641,7 @@ export default function EditorShell({
             ? boxAssetAspect(s.designAsset?.canvas ?? null)
             : thermoAssetAspect(s.designAsset?.canvas ?? null),
       hasProject: s.projectId != null,
-      overflow: check,
+      overflow: null,
       inkDegraded: s.inkScanDegraded,
       brand,
       whatsappE164: profile.whatsappE164,
@@ -766,11 +678,9 @@ export default function EditorShell({
             ? { canvas: s.torpedoBodyAsset.canvas, config: s.torpedoBody }
             : null,
         },
-        check,
         snapshotHash: snap.hash,
         tallerTitle: brand.title,
         productId: activeProduct.id,
-        confirmOverflow: askOverflowConfirm,
         onPaywallRequest: () => setPaywallOpen(true),
         onError: (msg) => setActionHint(msg),
       });
@@ -1331,8 +1241,7 @@ export default function EditorShell({
       />
 
       {/* Pos 10A: modal del Enlace Comercial — publish congelado + versiones.
-          El caller manda su propio confirm (CTAs "Publicar/Volver"); los
-          errores de publish/copiar viven DENTRO del modal (la shell queda
+          Los errores de publish/copiar viven DENTRO del modal (la shell queda
           detrás del overlay). */}
       <LinkModal
         open={linkOpen}
@@ -1346,44 +1255,7 @@ export default function EditorShell({
         workshopSlug={profile.workshopSlug}
         plan={profile.plan}
         onPaywallRequest={() => setPaywallOpen(true)}
-        onPublishConfirm={(check, ctas) => askOverflowConfirm(check, ctas)}
       />
-
-      {/* R5 spec_escala (pos 9): mini-diálogo de confirmación EXACTA ante desborde
-          para la Foto HD y el publish del enlace — va DESPUÉS de los modales que
-          lo invocan para quedar visible por encima (mismo z-index). */}
-      {overflowConfirm && (
-        <div
-          ref={overflowDialogRef}
-          tabIndex={-1}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm outline-none"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirmar export con desborde"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) answerOverflowConfirm(false);
-          }}
-        >
-          <div className="w-full max-w-md rounded-2xl border border-warning/45 bg-panel p-5 shadow-2xl">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-              <p className="text-xs leading-relaxed text-warning">
-                {isTorpedoProduct(product)
-                  ? torpedoOverflowBannerText(overflowConfirm.check)
-                  : overflowBannerText(overflowConfirm.check)}
-              </p>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => answerOverflowConfirm(true)}>
-                {overflowConfirm.ctas[0] ?? 'Exportar de todas formas'}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => answerOverflowConfirm(false)}>
-                {overflowConfirm.ctas[1] ?? 'Volver a ajustar'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Paywall al TOPE: lo abren la Ficha y el Enlace (402 server-side), y
           debe quedar por encima de ambos modales. */}

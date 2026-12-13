@@ -189,7 +189,6 @@ El nombre se puede editar después desde “Mis enlaces” sin afectar a otras v
 | Proyecto sin guardar | “Guardá el proyecto para poder publicar.” |
 | Sin diseño | “Cargá el diseño del grabado para congelar la versión (vive en la pestaña Diseño).” |
 | Límite de 15 | “Alcanzaste el máximo de 15 enlaces activos…” |
-| Desborde | Confirmación “Publicar de todas formas” / “Volver a ajustar” |
 | Textura >300 KB | “El diseño es demasiado denso…” |
 | Original >10 MB | “No se pudo congelar el archivo original…” |
 | 402 | Abre el paywall |

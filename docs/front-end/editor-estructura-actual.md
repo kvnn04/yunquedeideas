@@ -157,7 +157,6 @@ EditorShell (client)
 ├─ footer (LegalFooter + firma)
 ├─ QuoteModal
 ├─ LinkModal
-├─ diálogo de confirmación de desborde
 └─ PaywallModal
 ```
 
@@ -168,7 +167,7 @@ EditorShell (client)
 | `AutoGiroBar` y chip de escena | 10 | Flotan dentro del contenedor de la escena. |
 | `PanelNav` | 20 | Sticky bajo el header, con blur. |
 | `AppHeader` | 40 | Sticky arriba, con blur. |
-| Todos los modales | 50 | El orden del DOM decide: Ficha → Enlace → confirmación de desborde → Paywall. |
+| Todos los modales | 50 | El orden del DOM decide: Ficha → Enlace → Paywall. |
 | Barra inferior mobile | 40 | Fija abajo; `pb-28` evita tapar el final del panel. |
 
 ### 2.3 Medidas exactas
@@ -545,9 +544,7 @@ restauración de foco y bloqueo de scroll).
 1. **Ficha técnica** (`QuoteModal`) — se abre desde Exportar.
 2. **Enlace comercial** (`LinkModal`) — se abre desde Exportar o desde la Ficha;
    queda **encima** de la Ficha.
-3. **Confirmación de desborde** — se abre desde Foto HD o desde el publish del
-   enlace; queda encima de ambos.
-4. **Paywall** — al tope; lo abren la Ficha/Enlace ante un 402, los candados y
+3. **Paywall** — al tope; lo abren la Ficha/Enlace ante un 402, los candados y
    las acciones del header.
 
 ### 7.2 Ficha técnica (`QuoteModal`)
@@ -642,15 +639,7 @@ hasta pulsar “Actualizar”. Las observaciones viven en la sesión de la shell
   email.
 - Borrado con confirmación inline.
 
-### 7.4 Confirmación de desborde
-
-- `max-w-md`, borde ámbar, ícono de alerta.
-- Texto exacto según producto.
-- Dos botones: el CTA del llamador y “Volver a ajustar”.
-  - Foto HD: “Exportar de todas formas / Volver a ajustar”.
-  - Enlace: “Publicar de todas formas / Volver a ajustar”.
-
-### 7.5 Paywall
+### 7.4 Paywall
 
 - `max-w-md`, borde acento.
 - Eyebrow “PLAN PRO”; título display “Llevá las ventas de tu taller al
@@ -894,11 +883,11 @@ existiendo en algún lugar:
 6. **Un proyecto archivado no se reabre**; solo se ofrece el historial.
 7. **El enlace publicado congela el estado** y vive 48 h; la ficha solo toma el
    enlace vigente.
-8. **Los modales se apilan en orden** Ficha → Enlace → desborde → Paywall.
+8. **Los modales se apilan en orden** Ficha → Enlace → Paywall.
 9. **El modo demo** mantiene marca de agua, bloqueo de descarga DOM y límites de
    export.
-10. **Los avisos de desborde** deben seguir bloqueando/confirmando export y
-    publish.
+10. **La Ficha Técnica** mantiene su confirmación interna de desborde; Foto HD y
+    el publish exportan directo.
 11. **Accesibilidad:** diálogos con foco encerrado, Escape, `aria-label` en
     sliders/inputs, `role=radiogroup` en el catálogo, `role=checkbox` en guías.
 12. **Mobile:** la barra inferior no debe tapar el último control; el contenido
@@ -932,8 +921,8 @@ existiendo en algún lugar:
    tarjeta extra (cuerpo), con jerga distinta (“grabado” vs “diseño”).
 5. **Guardado y título compiten:** el chip mezcla `dirty` con `titleSaving`;
    “Sincronizado” aparece aunque no haya habido guardado.
-6. **Confirmación de desborde:** la acción segura (“Volver a ajustar”) es ghost y
-   la riesgosa es outline; jerarquía invertida.
+6. **Confirmación de desborde de la Ficha:** la acción segura (“Volver a ajustar”)
+   es ghost y la riesgosa es outline; jerarquía invertida.
 7. **Exportar:** los tres CTA comparten tamaño; el candado es mínimo y no hay
    precio inline.
 8. **Escena no accesible:** el canvas no recibe foco ni permite órbita por

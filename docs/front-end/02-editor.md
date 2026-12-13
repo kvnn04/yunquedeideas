@@ -106,7 +106,7 @@ Tres acciones:
 
 | Acción | Capacidad | Comportamiento |
 | --- | --- | --- |
-| Descargar foto HD | `export.hd` | Captura snapshot, evalúa desborde, pide ticket, confirma si hace falta y descarga |
+| Descargar foto HD | `export.hd` | Captura snapshot, pide ticket y descarga |
 | Generar ficha técnica | `export.hd` | Abre el modal de ficha para ambos planes; el permiso real lo decide el servidor |
 | Compartir con tu cliente | `links.generate` | Abre el modal de publicación; primario |
 
@@ -157,10 +157,8 @@ La visibilidad de Medidas se decide por familia, no por `id`.
 ### 4.4 Exportar foto HD
 
 1. Captura un snapshot.
-2. Evalúa desborde.
-3. Pide ticket.
-4. Confirma si hace falta.
-5. Descarga.
+2. Pide ticket.
+3. Descarga.
 
 ### 4.5 Ficha técnica
 
@@ -250,7 +248,7 @@ El cliente solo decora: el ticket y los links revalidan el plan en el servidor. 
 
 ### 6.1 Pila de overlays
 
-Ficha → Enlace → confirmación de desborde → Paywall. Todos usan `z-50`; el orden del DOM decide. Ficha, Enlace y Paywall tienen `role="dialog"`, `aria-modal` y label.
+Ficha → Enlace → Paywall. Todos usan `z-50`; el orden del DOM decide. Ficha, Enlace y Paywall tienen `role="dialog"`, `aria-modal` y label.
 
 ### 6.2 Ficha
 
@@ -272,7 +270,6 @@ Ficha → Enlace → confirmación de desborde → Paywall. Todos usan `z-50`; e
 - Lista de versiones con carga y vacío (“Cargando versiones…”, “Todavía no publicaste enlaces.”).
 - Borrado con confirmación inline.
 - Tope activo.
-- Confirm de desborde reusable: “Publicar de todas formas / Volver a ajustar”.
 
 ### 6.4 Avisos de la shell
 
@@ -329,7 +326,7 @@ Ficha → Enlace → confirmación de desborde → Paywall. Todos usan `z-50`; e
 ## 9. Hallazgos observados
 
 1. **Metadatos diminutos:** etiquetas de 11 px en `stone-500` sobre panel oscuro; el modal de enlaces usa 16 px. No hay una escala única.
-2. **Jerarquía del confirm de desborde:** “Exportar de todas formas” es outline y “Volver a ajustar” es ghost; la acción segura parece secundaria.
+2. **Jerarquía del confirm de desborde de la Ficha:** “Exportar de todas formas” es outline y “Volver a ajustar” es ghost; la acción segura parece secundaria.
 3. **Escena 3D no accesible:** canvas sin foco, sin instrucciones y sin órbita por teclado.
 4. **Objetivos táctiles:** copiar/eliminar versión usa iconos de 12 px sin padding; quitar diseño 12 px; swatches de 28 px.
 5. **Estado de guardado poco honesto:** “Sincronizado” si no hay `lastSavedAt`; mezcla `dirty` con `titleSaving`; no hay aviso `beforeunload` con cambios pendientes.

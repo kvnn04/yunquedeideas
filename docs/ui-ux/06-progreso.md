@@ -62,7 +62,7 @@
 - Páginas legales y formularios: tamaños legibles, "Plan demo", "diseños" y "enlaces" en lugar de términos internos.
 - Pasada final de copy: "link" → "enlace" en toda la superficie legal y mensajes de conexión sin referencias al servidor.
 - `app/setup/page.tsx`: en producción muestra un mensaje amable; el detalle técnico queda solo en desarrollo.
-- Foco de modales: `useDialogFocus` atrapa Tab, cierra con Escape, bloquea el scroll de fondo y devuelve el foco al disparador (paywall, ficha, enlace, desborde y eliminación de cuenta).
+- Foco de modales: `useDialogFocus` atrapa Tab, cierra con Escape, bloquea el scroll de fondo y devuelve el foco al disparador (paywall, ficha, enlace y eliminación de cuenta).
 - Verificación: `npm run typecheck` y `npm run build` pasan sin errores.
 
 ### 2026-12-04 — Ajustes de legibilidad y contraste

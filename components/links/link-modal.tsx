@@ -55,14 +55,7 @@ import {
 } from '@/lib/links/responses';
 import { useEditorStore } from '@/lib/store/editor';
 import { isBoardProduct, isBoxProduct, isImperialProduct, isMateBoxProduct, isThermoProduct, isTorpedoProduct, resolveProduct } from '@/lib/catalog';
-import { torpedoDimensions } from '@/lib/torpedo-geometry';
-import { thermoAssetAspect } from '@/lib/compose-thermo-engraving';
-import { boxAssetAspect } from '@/lib/compose-box-print';
-import { boardAssetAspect } from '@/lib/compose-board-print';
-import { mateBoxAssetAspect } from '@/lib/compose-matebox-print';
-import { currentOverflowCheck } from '@/lib/quote/snapshot';
 import { useDialogFocus } from '@/lib/ui/use-dialog-focus';
-import type { OverflowCheck } from '@/lib/overflow';
 import type { DesignAsset } from '@/lib/design';
 
 /** Modal `#linkModal` — posición 10A (spec shareable-link §3/§4). */
@@ -106,10 +99,6 @@ export interface PublishResult {
   freeUsage?: FreeLinkUsage | null;
 }
 
-/** CTA EXACTOS del confirm de desborde al PUBLICAR (adaptación de la voz
- * R5 spec_escala al contexto del link — la medición es la de pos 7). */
-export const PUBLISH_CONFIRM_CTAS = ['Publicar de todas formas', 'Volver a ajustar'] as const;
-
 function formatEsDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -130,7 +119,6 @@ export default function LinkModal({
   workshopSlug,
   plan,
   onPaywallRequest,
-  onPublishConfirm,
 }: {
   open: boolean;
   onClose: () => void;
@@ -143,8 +131,6 @@ export default function LinkModal({
   /** Plan VIGENTE (Realtime): al cambiar, se refrescan topes/cupo del modal. */
   plan: Plan;
   onPaywallRequest: () => void;
-  /** Confirmación de desborde con los CTA de la shell (Promise-based). */
-  onPublishConfirm: (check: OverflowCheck, ctas: readonly string[]) => Promise<boolean>;
 }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -268,14 +254,6 @@ export default function LinkModal({
 
     /* Variantes desactivadas: se publica el diseño VIGENTE como única opción. */
     const activeProduct = resolveProduct(s.mateModel);
-    const fixedRing = isTorpedoProduct(activeProduct) ? activeProduct.fixed : null;
-    const activeTorpedo = isTorpedoProduct(activeProduct) ? activeProduct : null;
-    const torpedoBandHeightMm = activeTorpedo
-      ? (() => {
-          const dims = torpedoDimensions(activeTorpedo);
-          return dims.bandEngravingTopY - dims.bandEngravingBaseY;
-        })()
-      : 0;
     const variant = buildPublishVariant({
       scale: s.design.scale,
       rotation: s.design.rotation,
@@ -290,66 +268,6 @@ export default function LinkModal({
 
     setBusy(true);
     try {
-      /* R7: confirmación ANTES de publicar si el diseño actual desborda. */
-      const check = currentOverflowCheck({
-        hasDesignAsset: true,
-        inkEnvelope: s.inkEnvelope,
-        inkScanDegraded: s.inkScanDegraded,
-        baseSideMm:
-          designAsset.baseSideMm ||
-          fixedRing?.engravingOuterDiameterMm ||
-          s.extDiameter,
-        extDiameterMm: fixedRing?.engravingOuterDiameterMm ?? s.extDiameter,
-        intDiameterMm: fixedRing?.engravingInnerDiameterMm ?? s.intDiameter,
-        scalePct: variant.scalePct,
-        thermo: (() => {
-          const p = resolveProduct(s.mateModel);
-          return p.family === 'thermo'
-            ? {
-                spec: p.thermo,
-                offsetYPct: s.thermo.offsetYPct,
-                // Aspecto REAL del trazado (sin márgenes transparentes), el
-                // mismo que usa el editor para clamar el arco libre.
-                aspect: thermoAssetAspect(designAsset.canvas),
-              }
-            : null;
-        })(),
-        box: (() => {
-          const p = resolveProduct(s.mateModel);
-          return p.family === 'box'
-            ? {
-                spec: p.box,
-                rotationDeg: s.design.rotation,
-                aspect: boxAssetAspect(designAsset.canvas),
-              }
-            : null;
-        })(),
-        board: (() => {
-          const p = resolveProduct(s.mateModel);
-          return p.family === 'board'
-            ? {
-                spec: p.board,
-                rotationDeg: s.design.rotation,
-                aspect: boardAssetAspect(designAsset.canvas),
-              }
-            : null;
-        })(),
-        matebox: (() => {
-          const p = resolveProduct(s.mateModel);
-          return p.family === 'matebox'
-            ? {
-                spec: p.matebox,
-                aspect: mateBoxAssetAspect(designAsset.canvas),
-              }
-            : null;
-        })(),
-        torpedo: activeTorpedo ? { bandHeightMm: torpedoBandHeightMm } : null,
-      });
-      if (check?.status === 'overflow') {
-        const ok = await onPublishConfirm(check, PUBLISH_CONFIRM_CTAS);
-        if (!ok) return;
-      }
-
       /* R3: re-encodación en el cliente (textura ≤300 KB con alpha intacto). */
       const texture = await encodeLinkTexture(designAsset.canvas);
       if (!texture) {

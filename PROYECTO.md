@@ -231,10 +231,8 @@ foto) pide y verifica el ticket server-side R7** (`ensureVerifiedTicket` en
 `lib/quote/export-flow.ts`: `POST /api/exports/ticket` ⇒ contra-verificación
 `/api/exports/ticket/verificar` con hash ligado + UNA re-emisión ante TTL vencido; FREE accede a
 la grilla y al export pero el server responde `402` y se abre el Paywall — el candado es
-decoración de UI, la decisión la toma el server), confirma el desborde ANTES de bajar
-cualquier artefacto con los CTA EXACTOS de la spec R5 ("Exportar de todas formas" / "Volver a
-ajustar" — panel propio del modal y mini-diálogo de la shell para Foto HD), registra el QA en
-consola via `GET /api/exports?type=png|pdf` (snippet `{user, plan, artifact, at}`) y descarga con
+decoración de UI, la decisión la toma el server), registra el QA en consola via
+`GET /api/exports?type=png|pdf` (snippet `{user, plan, artifact, at}`) y descarga con
 nombre `{taller}-ficha-mate-{model}-{aaaammdd}.png|pdf`.
 
 La posición 3 reemplazó el placeholder 3D por la **primera escena real**: el catálogo de
@@ -337,7 +335,7 @@ simulador-mates/
 │   ├── profile/danger-confirm.tsx ← doble confirmación R8 (palabra ELIMINAR + botón final)
 │   ├── editor/editor-shell.tsx    ← top bar + escena 3D (dynamic ssr:false) + restore + panel gated + watermark/bloqueo DOM por plan (pos 8) + modal #quoteModal y foto HD (pos 9) + tarjeta informativa de variantes + modal del Enlace (10A) + reset a proyecto en blanco con `?nuevo=1` (04-dic)
 │   ├── editor/top-bar.tsx         ← badge por plan + logo/iniciales + ícono Perfil (todas las plans) + badge demo reactivo 0/1→1/1 (pos 8 R3)
-│   ├── links/link-modal.tsx       ← ★ POS 10A/14: MODAL del ENLACE — draft+versiones (badges R5 + `RECHAZADO`/`CON OBSERVACIÓN`, copiar, WhatsApp, eliminar) + publish (402⇒Paywall, desborde R7, re-encode R3) + observación/fecha/canal/email (R14.10) + nombre de la propuesta por versión (04-dic)
+│   ├── links/link-modal.tsx       ← ★ POS 10A/14: MODAL del ENLACE — draft+versiones (badges R5 + `RECHAZADO`/`CON OBSERVACIÓN`, copiar, WhatsApp, eliminar) + publish (402⇒Paywall, re-encode R3) + observación/fecha/canal/email (R14.10) + nombre de la propuesta por versión (04-dic)
 │   ├── links/links-manager.tsx    ← «MIS ENLACES»: lista/filtros/orden + nombre editable por enlace (un solo link a la vez, 04-dic) + copiar/compartir/eliminar
 │   ├── links/variants-card.tsx    ← ★ POS 10A: tarjeta "Variantes del Enlace" — decisión nov-2026: A/B/C desactivadas, aviso "Solo se puede enviar un diseño por ahora" (el borrador legacy en projects.state se conserva)
 │   ├── links/client-viewer.tsx    ← ★ POS 10A/14: MODO CLIENTE UI — assets×URL única (fail⇒"no disponible"), crossfade ≤300 ms, chips A/B/C solo en links legacy, “Aprobar diseño” + “Comentar diseño” con contador 300, foco, ≥44 px y confirmaciones claras, sin ficha técnica ni estados de email
@@ -354,7 +352,7 @@ simulador-mates/
 │   ├── quote/quote-modal.tsx      ← ★ POS 9: MODAL #quoteModal — snapshot inmutable + grilla 9 tarjetas + observaciones (sesión) + confirmación de desborde + export PNG/PDF con ticket R7
 │   ├── quote/ficha-render.ts      ← ★ POS 9: ÚNICO MOTOR — renderMateView (3 luces de escena, sin guías/watermark) + makeQuoteCanvas (PNG 2× ≥2160 ≤5MB) FUERA del chunk inicial (import() dinámico)
 │   ├── quote/ficha-pdf.ts         ← ★ POS 9: envoltorio A4 del MISMO PNG (pdf-lib, pie del taller, saneo WinAnsi) — import() diferido
-│   ├── quote/foto-hd.ts           ← ★ POS 9: flujo Foto HD (confirmación de desborde + ticket + render 2560 px + descarga fotoFileName)
+│   ├── quote/foto-hd.ts           ← ★ POS 9: flujo Foto HD (ticket + render 2560 px + descarga fotoFileName)
 │   ├── session/plan-watcher.tsx   ← Realtime: UPDATE en users ⇒ router.refresh() (sin reload)
 │   ├── studio/studio-scene.tsx    ← ESCENA 3D pos 4–8: cuerpo lathe + virola 3 mallas PBR + grabado (escala→espejo→rotación via compositor compartido) + guías + pulso de desborde + auto-giro + WATERMARK cocida (pos 8)
 │   ├── studio/product-selector.tsx ← radio-cards (radiogroup) con siluetas SVG derivadas del catálogo
@@ -633,8 +631,8 @@ diseño.
 | R6 | Único motor `makeQuoteCanvas`: PNG 2× lado mínimo 2160 px ≤ 5 MB; PDF = envoltorio A4 del MISMO PNG con pie del taller + linkId si corresponde | `ficha-render.ts` (2 pasadas; JPEG intermedio del render con escalada .8/.6/.45) + `ficha-pdf.ts` (A4 595.28×841.89, `embedPng`, fuentes estándar + WinAnsi) | ✅ |
 | R7 | Export con ticket server-side: FREE ⇒ 402 + Paywall; PRO ⇒ descarga; ticket 5 min ligado al hash; verificar antes de adjuntar | `ensureVerifiedTicket` (`export-flow.ts`): `/ticket` → `/ticket/verificar` (403 TICKET_INVALIDO) + UNA re-emisión; FREE entra a la grilla y al export — el server decide (candado decorativo) | ✅ |
 | R8 | Fallbacks: modelo desconocido ⇒ "Mate Camionero"; escala/rotación ausentes ⇒ 100 %/0°; datos inválidos ⇒ `—` + aviso en consola | `formatModeloCard` (catálogo pos 3) + normalizadores pos 6/7 + `vigente()` con `console.warn` | ✅ |
-| §4 | Confirmación de desborde ANTES de exportar (Ficha y Foto HD) con CTA EXACTOS "Exportar de todas formas"/"Volver a ajustar" | panel interno del modal (`overflowBannerText` pos 7 + CTAs) y mini-diálogo Promise-based en la shell para Foto HD | ✅ |
-| §4 | Foto HD: render solo, misma infra de ticket+confirmación, sin grilla | `components/quote/foto-hd.ts`: `runFotoHdExport` — render 2560 px lado (dpr escalado a 2160 si excede 5 MB), nombre `{taller}-foto-mate-…` | ✅ |
+| §4 | Confirmación de desborde en la Ficha Técnica antes de exportar con CTA EXACTOS "Exportar de todas formas"/"Volver a ajustar" | panel interno del modal (`overflowBannerText` pos 7 + CTAs) | ✅ |
+| §4 | Foto HD: render solo, misma infra de ticket, sin grilla | `components/quote/foto-hd.ts`: `runFotoHdExport` — render 2560 px lado (dpr escalado a 2160 si excede 5 MB), nombre `{taller}-foto-mate-…` | ✅ |
 | §6 | "Sin diseño cargado" = slot de sesión vacío: Grabado con placeholder, Producto/Acabados imprimen igual | `grabadoSinDiseno` (snapshot) ⇒ tarjetas con placeholder; modal sin error | ✅ |
 | §5 | Sin entidades DB nuevas (snapshot transitorio); nombre de archivo `{taller}-ficha-mate-{model}-{aaaammdd}.png|pdf` | nada nuevo en migraciones; `slugTaller`+`formatFileDate` en `texts.ts` | ✅ |
 | §7 | Registro QA de exports: consola del server `{user, plan, artifact, at}` + JSON 200 | `GET /api/exports?type=png|pdf` + `POST /api/exports/ticket/verificar` (401/400/403/200) | ✅ (401 smoke) |
@@ -655,7 +653,7 @@ para Mercado Pago (`spec_pagos.md`).
 | R4 | Payload `schemaVersion 2` por variante: label ≤40 truncado elegante, escala %⇒fracción 0–1.10 (3 dec), rotación módulo 360°, espejo; legacy inline ⇒ renderiza 1:1 | `lib/links/payload.ts` + `buildPublicView` (`view-shape.ts`) re-arbitra TODOS los contratos server-side al leer el jsonb (23 tests core + 10 de visor) | ✅ |
 | R3 | Assets re-encodados ≤1024²/≤300 KB en URLs de larga vida (adiós al base64 de MB); original preservado; brand congelado POR VERSIÓN de link | textura: PNG escalera 1024/768/512 (alpha intacto) → `link-assets/{id}/` público + original ≤10 MB → `designs/{user}/{project}` privado + logo del taller copiado a `{id}/logo.png` (fallo ⇒ degrada a iniciales); `mateConfig` armado SERVER-SIDE desde `projects.state` (el cliente no manda config) | ✅ |
 | R5 | Vigencia 48 h + "por vencer" ≤6 h (badge ámbar + sugerir regenerar); badge **APROBADO** único y prioridad aprobado>por_vencer>vigente; los vencidos sin aprobación se borran (fila + assets), los aprobados siguen con página amable (jamás redirect a otra versión) | `lib/links/states.ts` (`linkEditionState`/`editionBadgeText`) + `lib/links/cleanup.ts` (limpieza perezosa) + aviso en el visor + `ExpiredNotice` en `/v` (marca del taller + CTA de contacto) | ✅ |
-| R7 | Publicar con desborde exige confirmación + `risk` CONGELADO INTERNO por variante (el cliente jamás lo lee) | `currentOverflowCheck` por variante + mini-diálogo de la shell reutilizado con CTAs "Publicar de todas formas"/"Volver a ajustar" + `LinkVariantRisk` en el payload (accesible solo desde el panel del editor) | ✅ |
+| R7 | Publicar con desborde ya no exige confirmación y Foto HD ya no muestra el aviso (decisión del titular, 13-dic-2026): ambos exportan directo. El chequeo de desborde sigue visible en la Ficha Técnica y en el editor | `link-modal.tsx` y `foto-hd.ts` exportan sin `currentOverflowCheck`; `quote-modal.tsx` conserva el panel interno de la Ficha | ✅ (retirado del publish y Foto HD) |
 | R8 | Paywall server-side al publicar (FREE ⇒ **402** + Paywall); abrir/ver/aprobar el enlace NO paga ni loguea | plan desde `users` con service-role fail-closed en POST; el middleware deja `/v` deliberadamente FUERA del redirect a `/auth` (comentario documentado) | ✅ |
 | R6 | Aprobación pública acumulable registra ANTES de abrir WhatsApp; valida la variante contra el payload; el texto legacy nombra la opción EXACTA pero el badge del editor es **APROBADO** (sin variante); sin número ⇒ código `APROBADA-{VARIANTE}-{LINKID}` legacy + "Ponete en contacto con tu vendedor…" | `POST /api/links/[linkId]/approvals` (404 inexistente / 410 vencido) + INSERT con cliente ANÓNIMO ⇒ la DB (RLS `approvals_public_insert`) es la última palabra; CTA del visor con reintentos backoff y `wa.me` garantizado si hay E.164 válido | ✅ |
 | Decisión | **Nov-2026: un solo diseño por enlace** (A/B/C desactivadas) — el publish congela la rotación/escala/espejo VIGENTES del editor como opción `A`; los links legacy con A/B/C siguen abriéndose y el borrador viejo se conserva sin editarse | tarjeta `variants-card.tsx` (aviso "Solo se puede enviar un diseño por ahora") + `buildPublishVariant`/`PUBLISH_VARIANTS_MAX` + `POST /api/links` exige exactamente 1 variante; `client-viewer` oculta el selector si hay una sola | ✅ |
