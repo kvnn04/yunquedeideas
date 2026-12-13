@@ -17,8 +17,6 @@
 
 Sin sesión redirige a `/auth`. Una cuenta con `deleted_at` sale por `/api/auth/exit`. El plan se normaliza a `free` si no es `pro` o `pro_grace`. El perfil, el logo firmado y el plan alimentan el header.
 
-Con `DEV_AUTH_BYPASS=1` monta el shell con perfil PRO y sin backend.
-
 ### 1.1 Estructura visual
 
 | Zona | Desktop | Mobile |

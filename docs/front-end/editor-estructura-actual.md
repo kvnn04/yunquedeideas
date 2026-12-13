@@ -125,12 +125,6 @@ inferior fija.
    - Normaliza `state` y firma el diseño original con service-role.
 8. Monta `<EditorShell>` con perfil, proyecto inicial, versiones legales y flags.
 
-### 1.3 Modo desarrollo
-
-Con `DEV_AUTH_BYPASS=1` el shell se monta sin login:
-perfil PRO falso (“Taller Dev”), `userId="dev-local"`, sin Supabase; el
-autosave vive en `localStorage`.
-
 ---
 
 ## 2. Esqueleto visual y capas

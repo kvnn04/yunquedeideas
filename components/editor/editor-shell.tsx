@@ -58,7 +58,6 @@ import LegalFooter from '@/components/legal/legal-footer';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/cn';
 import {
-  DEV_DRAFT_KEY,
   defaultSnapshot,
   draftApplies,
   loadLatestProject,
@@ -166,7 +165,6 @@ export default function EditorShell({
   userId,
   profile,
   legalVersions,
-  devBypass = false,
   initialPaywallOpen = false,
   initialProject = null,
   projectUnavailable = false,
@@ -178,8 +176,6 @@ export default function EditorShell({
   profile: ShellProfile;
   /** Posición 12 (R13.7/R13.13): versiones vigentes leídas SERVER-SIDE. */
   legalVersions: { terms: string; privacy: string };
-  /** DEV ONLY: sin sesión ni backend; el autosave vive en localStorage. */
-  devBypass?: boolean;
   /** Posición 13: “Reactivar PRO” abre el paywall normal en el editor. */
   initialPaywallOpen?: boolean;
   /** Proyecto ya validado server-side (ownership) + diseño persistido. */
@@ -329,7 +325,7 @@ export default function EditorShell({
   }, [projectId]);
 
   useEffect(() => {
-    if (devBypass || !projectId || !titleTouchedRef.current) return;
+    if (!projectId || !titleTouchedRef.current) return;
     const normalized = normalizeProjectTitle(projectTitle);
     if (!normalized || normalized === titleSavedRef.current) return;
     const targetProjectId = projectId;
@@ -354,7 +350,7 @@ export default function EditorShell({
         .finally(() => setTitleSaving(false));
     }, 700);
     return () => clearTimeout(timer);
-  }, [projectTitle, projectId, devBypass]);
+  }, [projectTitle, projectId]);
 
   function handleTitleBlur(): void {
     const normalized = normalizeProjectTitle(projectTitle);
@@ -455,17 +451,6 @@ export default function EditorShell({
    * (last-write-wins §6). El diseño original persistido se descarga aparte
    * con la URL firmada que el server entregó al dueño. */
   useEffect(() => {
-    if (devBypass && !newProject) {
-      // DEV ONLY: sin sesión no hay proyecto en Supabase; manda el draft local
-      // aislado del bypass (el borrador real no se toca).
-      const draft = loadLocalDraft(DEV_DRAFT_KEY);
-      if (draft) {
-        useEditorStore.getState().restoreState(draft.state, null);
-        useEditorStore.getState().markDirty();
-      }
-      return;
-    }
-
     /* «Nuevo diseño»: el store puede conservar el proyecto anterior (SPA).
      * Se limpia a un snapshot en blanco y el primer cambio crea un proyecto
      * nuevo — jamás se reusa ni se pisa el último proyecto. */
@@ -552,7 +537,7 @@ export default function EditorShell({
         store.restoreState(server.state, server.projectId);
       }
     })();
-  }, [initialProject, supabase, devBypass, projectArchived, newProject]);
+  }, [initialProject, supabase, projectArchived, newProject]);
 
   /* «Nuevo diseño»: el primer autosave crea el proyecto. En cuanto existe,
    * la URL deja de pedir `nuevo=1` y pasa a apuntar a ESE proyecto: un
@@ -566,9 +551,8 @@ export default function EditorShell({
     router.replace(`/editor?project=${projectId}`, { scroll: false });
   }, [newProject, projectId, router]);
 
-  /* Autosave (debounce 2 s, last-write-wins, borrador offline con backoff).
-   * DEV ONLY: en bypass guarda solo el borrador local (sin Supabase). */
-  useProjectPersistence(supabase, { localOnly: devBypass });
+  /* Autosave (debounce 2 s, last-write-wins, borrador offline con backoff). */
+  useProjectPersistence(supabase);
 
   /* Pos 10A: link ACTIVO = la versión más nueva que NO expiró (el GET devuelve
    * versiones desc; la primera vigente gana). Se consulta al abrir la Ficha y
@@ -804,7 +788,7 @@ export default function EditorShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      {!devBypass && <PlanWatcher userId={userId} />}
+      <PlanWatcher userId={userId} />
       <TopBar
         plan={profile.plan}
         baseName={profile.brandName?.trim() || profile.baseName}

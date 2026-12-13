@@ -1440,7 +1440,7 @@ npx next build
 
 Resultado de la implementación: **653 tests OK**, `tsc --noEmit` OK y `next build` OK.
 
-QA visual (Playwright, `DEV_AUTH_BYPASS=1`): editor con la caja seleccionada, carga de SVG,
+QA visual (Playwright, con una cuenta de prueba): editor con la caja seleccionada, carga de SVG,
 “Ver estampado” cenital, escala 100 % con rotación 45°, cambio a Kraft + tinte Blanco, Ficha
 Técnica actualizada con las tarjetas de caja y Foto HD. También se cargó un PNG negro con
 fondo transparente: con tinte Auto/Dorado se ve dorado sobre cartón negro y con Blanco sobre

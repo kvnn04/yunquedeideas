@@ -63,18 +63,7 @@ No hay magic link ni código OTP manual. La confirmación de email usa links `to
 - Si el link venció o ya se usó, `/auth` muestra un aviso claro (`verificacion` / `recuperacion`), sin detalles técnicos.
 - El callback rechaza `next` distintos de `/auth/restablecer` y tipos OTP fuera de `email|signup|recovery`.
 
-### 1.7 Bypass de desarrollo
-
-Con `DEV_AUTH_BYPASS=1`:
-
-- `/auth`, `/perfil` y `/enlaces` redirigen a `/editor`.
-- El editor usa `userId="dev-local"` y un perfil PRO falso.
-- No monta `PlanWatcher`.
-- Persiste solo en `localStorage`.
-
-No debe existir en producción.
-
-### 1.8 Accesibilidad
+### 1.7 Accesibilidad
 
 - Inputs sin `<label>` asociada; se apoyan en placeholders.
 - Sin `aria-invalid` ni `aria-describedby`.

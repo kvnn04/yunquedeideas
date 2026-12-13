@@ -6,7 +6,6 @@ import type { Plan } from '@/lib/permissions';
 import type { UserRecord } from '@/lib/types/db';
 import { reconcileUserCycle } from '@/lib/payments/reconcile';
 import { LEGAL_VERSIONS } from '@/lib/legal/config';
-import { isAuthBypassEnabled } from '@/lib/dev-auth';
 import {
   isProjectId,
   normalizeState,
@@ -47,32 +46,6 @@ export default async function EditorPage({
   const projectParam = typeof params.project === 'string' ? params.project.trim() : '';
   const projectUnavailable = params.proyecto === 'no-disponible';
   const newProject = params.nuevo === '1';
-
-  /* DEV ONLY (DEV_AUTH_BYPASS=1): editor sin login. Perfil de prueba PRO para
-   * trabajar las formas del mate sin marca de agua ni gates. */
-  if (isAuthBypassEnabled()) {
-    return (
-      <EditorShell
-        userId="dev-local"
-        devBypass
-        initialPaywallOpen={initialPaywallOpen}
-        legalVersions={LEGAL_VERSIONS}
-        projectUnavailable={false}
-        initialProject={null}
-        newProject={newProject}
-        profile={{
-          exists: true,
-          baseName: 'Taller Dev',
-          brandName: 'Taller Dev',
-          workshopSlug: 'taller',
-          plan: 'pro',
-          graceExpiresAt: null,
-          logoThumbUrl: null,
-          whatsappE164: null,
-        }}
-      />
-    );
-  }
 
   const supabase = await createSupabaseServerClient();
   const {

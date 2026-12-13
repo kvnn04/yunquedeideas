@@ -69,9 +69,6 @@ import { normalizeVariantRows } from '@/lib/links/payload';
 import { defaultProjectTitle } from './title';
 
 const DRAFT_KEY = 'mocap:project-draft';
-/** DEV ONLY: draft aislado del bypass — al reactivar el auth no se mezcla
- * con el borrador real ni pisa el proyecto de Supabase (last-write-wins). */
-export const DEV_DRAFT_KEY = 'mocap:project-draft-dev';
 
 export interface LoadedProject {
   projectId: string | null;
@@ -362,14 +359,14 @@ export async function saveProjectState(
 export interface LocalDraft {
   state: EditorStateSnapshot;
   updatedAt: string;
-  /** Proyecto al que pertenece el snapshot; null en proyectos nuevos/bypass. */
+  /** Proyecto al que pertenece el snapshot; null en proyectos nuevos. */
   projectId: string | null;
 }
 
 export function saveLocalDraft(
   state: EditorStateSnapshot,
-  key: string = DRAFT_KEY,
   projectId: string | null = null,
+  key: string = DRAFT_KEY,
 ): void {
   try {
     const draft: LocalDraft = {

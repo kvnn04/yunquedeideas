@@ -80,11 +80,10 @@ Los grupos `(editor)` y `(legal)` no agregan segmento a la URL; solo organizan l
 
 El middleware (`lib/supabase/middleware.ts`) aplica este orden:
 
-1. **Bypass de desarrollo** (`DEV_AUTH_BYPASS=1`): `/auth`, `/perfil` y `/enlaces` redirigen a `/editor`; el resto pasa.
-2. **Variables de entorno faltantes:** todo redirige a `/setup`, salvo `/setup`.
-3. **Sin sesión en ruta protegida:** `/editor`, `/perfil` y `/enlaces` redirigen a `/auth`.
-4. **Con sesión en `/auth`:** redirige a `/editor`.
-5. `/v/[slug]/hecho-para-vos/[linkId]` (y la redirección legacy `/v/[slug]`) y las páginas legales son públicas de forma deliberada.
+1. **Variables de entorno faltantes:** todo redirige a `/setup`, salvo `/setup`.
+2. **Sin sesión en ruta protegida:** `/editor`, `/perfil` y `/enlaces` redirigen a `/auth`.
+3. **Con sesión en `/auth`:** redirige a `/editor`.
+4. `/v/[slug]/hecho-para-vos/[linkId]` (y la redirección legacy `/v/[slug]`) y las páginas legales son públicas de forma deliberada.
 
 ### 3.3 Parámetros del editor
 
