@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { authCallbackUrl } from '@/lib/auth/urls';
 import { formatArs } from '@/lib/payments/core';
 import { LEGAL_LINKS } from '@/lib/legal/links';
 import { useDialogFocus } from '@/lib/ui/use-dialog-focus';
@@ -188,9 +189,14 @@ export default function PaywallModal({
       toast.error(message);
       return;
     }
-    // Token de 24 h (spec usuario R7). Con confirm OFF en Supabase el envío
-    // real solo ocurre si la dirección quedó sin confirmar (QA: seed NULL).
-    const { error } = await supabase.auth.resend({ type: 'signup', email: user.email });
+    // Reenvío con token de 24 h (spec usuario R7). Con Confirm email ON el
+    // login ya bloquea; este paso queda como defensa si una sesión llegó con
+    // email_confirmed_at = NULL (el QA lo fuerza a mano).
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: user.email,
+      options: { emailRedirectTo: authCallbackUrl(undefined, 'confirmacion') },
+    });
     setResendState(error ? 'failed' : 'sent');
     if (error) {
       toast.error('No pudimos reenviar el email. Esperá un momento y reintentá.');

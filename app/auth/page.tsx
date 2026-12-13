@@ -28,11 +28,13 @@ export default async function AuthPage({
       ? 'Cuenta enviada a eliminación. Tus datos se purgan a los 30 días — escribinos desde este email si querés restaurar.'
       : cuenta === 'inhabilitada'
         ? 'Esta cuenta no está disponible. Si creés que es un error, contactá a soporte.'
-        : error === 'recuperacion'
-          ? 'El link para restablecer la contraseña venció o no es válido. Pedí uno nuevo desde acá.'
-          : error === 'oauth'
-            ? 'No pudimos completar el acceso. Probá de nuevo o entrá con tu email.'
-            : undefined;
+        : error === 'verificacion'
+          ? 'El link para confirmar tu email venció o no es válido. Iniciá sesión con tu email y contraseña para pedir uno nuevo.'
+          : error === 'recuperacion'
+            ? 'El link para restablecer la contraseña venció o no es válido. Pedí uno nuevo desde acá.'
+            : error === 'oauth'
+              ? 'No pudimos completar el acceso. Probá de nuevo o entrá con tu email.'
+              : undefined;
 
   return <AuthOverlay banner={banner} />;
 }

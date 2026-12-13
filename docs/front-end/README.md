@@ -32,7 +32,7 @@ Los documentos de `docs/ui-ux/` son otra capa: registran el diagnóstico previo,
 | --- | --- | --- | --- |
 | `/` | Pública | Redirección a `/editor`; sin sesión termina en `/auth` | `01` |
 | `/auth` | Pública | Login, registro, recuperación y confirmación | `05` |
-| `/auth/callback` | Pública | Intercambio PKCE y retorno al editor | `05` |
+| `/auth/callback` | Pública | Intercambio PKCE o `token_hash` (confirmación cross-device / recuperación) | `05` |
 | `/editor` | Con sesión | Estudio 3D, guardado, ficha, exportación y enlaces | `02` |
 | `/enlaces` | Con sesión | Listado, filtros, versiones, respuestas y acciones | `03` |
 | `/perfil` | Con sesión | Marca, contacto, logo, suscripción, derechos y baja | `05` |

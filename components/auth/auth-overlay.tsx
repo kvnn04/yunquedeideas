@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, MailCheck } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { authCallbackUrl, RESTABLECER_PATH } from '@/lib/auth/urls';
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from '@/lib/auth/password';
@@ -19,7 +19,8 @@ import { useToast } from '@/components/ui/toast';
  * - Registro con email, contraseña y repetición; el nombre de taller NO se pide
  *   — lo deriva el trigger `handle_new_user` en la base.
  * - Failures inline y aviso flotante en cada acción; al éxito aterriza en el editor.
- * - Si Supabase pide confirmación de email, se avisa que llegará el correo.
+ * - Con Confirm email ON, el registro no abre sesión: se avisa que llegará el
+ *   correo y se ofrece reenviarlo. El login sin confirmar también lo ofrece.
  */
 type Mode = 'signin' | 'signup' | 'recover';
 
@@ -72,15 +73,25 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   useEffect(() => {
     if (banner) toast.info(banner);
   }, [banner, toast]);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
   function resetMessages() {
     setError(null);
     setNotice(null);
     setFieldErrors({});
+    setNeedsConfirmation(false);
   }
 
   function changeMode(next: Mode) {
@@ -141,7 +152,7 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
         const { data, error: err } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { emailRedirectTo: authCallbackUrl() },
+          options: { emailRedirectTo: authCallbackUrl(undefined, 'confirmacion') },
         });
         if (err) {
           const message = authErrorMessage(err.message, 'No pudimos crear la cuenta. Reintentá en un momento.');
@@ -161,9 +172,11 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
           router.refresh();
           return;
         }
-        // Fallback si el proyecto tiene la confirmación de email activada.
+        // Confirm email ON: Supabase no devuelve sesión hasta que el usuario
+        // abra el link. Se ofrece reenvío por si el correo no llega.
+        setNeedsConfirmation(true);
         const message =
-          'Cuenta creada. Te enviamos un correo para confirmar tu email; revisá también spam.';
+          'Si es la primera vez que usás este email, te enviamos un correo para confirmar tu cuenta; revisá también spam. Si ya tenías cuenta, iniciá sesión. Todavía no podés entrar hasta confirmarla.';
         setNotice(message);
         toast.info(message);
         return;
@@ -171,7 +184,7 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
 
       if (mode === 'recover') {
         const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: authCallbackUrl(RESTABLECER_PATH),
+          redirectTo: authCallbackUrl(RESTABLECER_PATH, 'recuperacion'),
         });
         if (err) {
           const message = authErrorMessage(
@@ -195,7 +208,11 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
         password,
       });
       if (err) {
-        const message = authErrorMessage(err.message, 'No pudimos entrar. Reintentá en un momento.');
+        const unconfirmed = isEmailNotConfirmedError(err);
+        if (unconfirmed) setNeedsConfirmation(true);
+        const message = unconfirmed
+          ? 'Falta confirmar este email. Buscá el correo de activación y revisá spam; si no llegó, reenvialo acá abajo.'
+          : authErrorMessage(err.message, 'No pudimos entrar. Reintentá en un momento.');
         setError(message);
         toast.error(message);
         return;
@@ -205,6 +222,42 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
       router.refresh();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleResend() {
+    const cleanEmail = email.trim();
+    if (!EMAIL_RE.test(cleanEmail)) {
+      setFieldErrors((current) => ({ ...current, email: 'Ingresá un email válido.' }));
+      return;
+    }
+    setError(null);
+    setResendBusy(true);
+    try {
+      const { error: err } = await supabase.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: { emailRedirectTo: authCallbackUrl(undefined, 'confirmacion') },
+      });
+      if (err) {
+        const lower = err.message.toLowerCase();
+        const rateLimited = lower.includes('rate limit') || lower.includes('too many');
+        const message = rateLimited
+          ? 'Esperá un minuto antes de pedir otro correo.'
+          : 'No pudimos reenviar el correo. Esperá un momento y reintentá.';
+        if (rateLimited) setResendCooldown(60);
+        setError(message);
+        toast.error(message);
+        return;
+      }
+      // Mensaje neutro: no confirma si la cuenta existe (anti-enumeración).
+      const message =
+        'Si tu cuenta sigue sin confirmar, te enviamos un correo nuevo. Revisá también spam.';
+      setNotice(message);
+      setResendCooldown(60);
+      toast.success('Te reenviamos el correo de confirmación.');
+    } finally {
+      setResendBusy(false);
     }
   }
 
@@ -387,6 +440,31 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
               </p>
             )}
 
+            {needsConfirmation && (
+              <div className="rounded-lg border border-line bg-foreground/[.03] px-3 py-2.5">
+                <p className="text-xs leading-relaxed text-muted">
+                  ¿No te llegó el correo? Revisá spam o pedí uno nuevo.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 w-full"
+                  onClick={handleResend}
+                  disabled={resendBusy || busy || resendCooldown > 0}
+                >
+                  {resendBusy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <MailCheck className="h-4 w-4" />
+                  )}
+                  {resendCooldown > 0
+                    ? `Podés reenviar en ${resendCooldown} s`
+                    : 'Reenviar email de confirmación'}
+                </Button>
+              </div>
+            )}
+
             <Button type="submit" variant="secondary" size="lg" className="w-full" disabled={busy}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {copy.submit}
@@ -423,6 +501,12 @@ export default function AuthOverlay({ banner }: { banner?: string }) {
         </div>
       </section>
     </main>
+  );
+}
+
+function isEmailNotConfirmedError(error: { message: string; code?: string }): boolean {
+  return (
+    error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('not confirmed')
   );
 }
 

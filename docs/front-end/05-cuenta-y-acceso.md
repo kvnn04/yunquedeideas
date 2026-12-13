@@ -13,7 +13,7 @@
 - `app/auth/page.tsx` valida la sesión en el servidor; si ya hay usuario, redirige a `/editor`.
 - Acepta `?cuenta=eliminada` y `?cuenta=inhabilitada` y muestra un banner neutro.
 - El middleware refuerza: visitante en `/editor`, `/perfil` o `/enlaces` → `/auth`; usuario logueado en `/auth` → `/editor`.
-- El callback PKCE (`/auth/callback`) intercambia el código y redirige a `/editor`; si falla, vuelve a `/auth?error=oauth`.
+- El callback PKCE (`/auth/callback`) intercambia el código y redirige a `/editor`; si falla, vuelve a `/auth?error=oauth`. También acepta `token_hash` + `type` para confirmar email o recuperar contraseña desde cualquier dispositivo. Los errores de confirmación vuelven como `?error=verificacion` y los de recuperación como `?error=recuperacion`.
 
 ### 1.2 Composición
 
@@ -37,16 +37,17 @@ Tres modos: `signin`, `signup` y `recover`.
 | Email + contraseña | Email, contraseña | Login o registro según el modo |
 | Recuperación | Email | Envía el correo de restablecimiento |
 
-No hay magic link ni OTP. El registro pide solo email y contraseña; el nombre del taller lo deriva la base.
+No hay magic link ni código OTP manual. La confirmación de email usa links `token_hash` (cross-device). El registro pide solo email y contraseña; el nombre del taller lo deriva la base. Con **Confirm email ON**, el registro no abre sesión hasta confirmar y la pantalla ofrece reenvío (cooldown de 60 s).
 
 ### 1.4 Validaciones y mensajes
 
 - Email con regex simple.
 - Contraseña mínima de 8 caracteres.
 - Google: error genérico “Probá con tu email”.
-- Registro: si Supabase responde “already”, cambia a login; si hay sesión, va al editor; si exige confirmación, deja aviso.
+- Registro: si Supabase responde “already”, cambia a login; si hay sesión, va al editor; sin sesión (Confirm email ON) deja aviso y muestra **Reenviar email de confirmación**.
 - Recuperación: mensaje neutro para no revelar si el email existe.
-- Login: distingue credenciales inválidas, email no confirmado y error genérico.
+- Login: distingue credenciales inválidas, email no confirmado (con reenvío inline) y error genérico.
+- Reenvío: mensaje neutro, cooldown de 60 s y traducción del rate limit de Supabase.
 
 **Hallazgo:** el error de contraseña corta se guarda en `passwordError` y solo pinta el borde rojo del input; el texto nunca se renderiza. El usuario ve un borde rojo sin explicación.
 
@@ -58,9 +59,9 @@ No hay magic link ni OTP. El registro pide solo email y contraseña; el nombre d
 
 - El callback usa el origen canónico del sitio.
 - El middleware borra el query al mandar a `/auth`, así que no se conserva la ruta original.
-- El éxito siempre aterriza en `/editor`.
-- **Recuperación incompleta:** `resetPasswordForEmail` apunta al callback y el callback manda al editor. No existe pantalla ni llamada para definir una contraseña nueva.
-- **Error OAuth no visible:** el callback redirige a `?error=oauth`, pero `/auth` solo lee `cuenta`.
+- El éxito aterriza en `/editor`, salvo recuperación (`token_hash type=recovery` o `next=/auth/restablecer`), que cae en `/auth/restablecer`.
+- Si el link venció o ya se usó, `/auth` muestra un aviso claro (`verificacion` / `recuperacion`), sin detalles técnicos.
+- El callback rechaza `next` distintos de `/auth/restablecer` y tipos OTP fuera de `email|signup|recovery`.
 
 ### 1.7 Bypass de desarrollo
 
@@ -176,7 +177,7 @@ Cada tarjeta actualiza `users` directo desde el cliente con RLS. Muestra “Guar
 
 ### 3.6 Email verificado
 
-Solo se muestra el estado. El reenvío existe únicamente en el paso de verificación del paywall. El checkout exige `email_confirmed_at`.
+Solo se muestra el estado, derivado de `email_confirmed_at`. Con **Confirm email ON**, el reenvío está en `/auth` (registro y login sin confirmar) y, como defensa en profundidad, en el paso de verificación del paywall. El checkout exige `email_confirmed_at`.
 
 ### 3.7 Derechos y baja
 

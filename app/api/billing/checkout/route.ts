@@ -25,9 +25,9 @@ import { legalRequestContext, recordCheckoutAcceptances } from '@/lib/legal/serv
  * gates — cada corte responde con código honesto que el modal traduce:
  *   1. Sesión ⇒ user (401 AUTH_REQUIRED).
  *   2. GATE DE EMAIL (§6 + usuario R7): `email_confirmed_at` vacío ⇒ 409
- *      EMAIL_NOT_VERIFIED → paso intermedio del modal. Confirm email queda
- *      OFF en Supabase (decisión del titular: alta sin fricción; el seed de
- *      QA fuerza email_confirmed_at = NULL para ejercitar este paso).
+ *      EMAIL_NOT_VERIFIED → paso intermedio del modal. Con Confirm email ON
+ *      el login ya bloquea al usuario sin confirmar; este gate es defensa en
+ *      profundidad (el QA fuerza email_confirmed_at = NULL para ejercitarlo).
  *   3. Credenciales MP presentes (503 PAGOS_NO_CONFIGURADOS con log — la
  *      setup page ya muestra qué falta).
  *   4. Precio vigente: única fila `pro_monthly_ars` de pricing_config (R3),

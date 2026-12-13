@@ -60,7 +60,7 @@ No hay fuentes web cargadas: `--font-sans` apunta a `Inter` y `--font-display` a
 | --- | --- | --- | --- |
 | `/` | `app/page.tsx` | Pública | Redirige a `/editor`. Sin sesión, el middleware termina llevando a `/auth`. |
 | `/auth` | `app/auth/page.tsx` | Pública | Login, registro, recuperación y confirmación. Con sesión redirige a `/editor`. |
-| `/auth/callback` | `app/auth/callback/route.ts` | Pública | Intercambia el código PKCE y redirige a `/editor` o `/auth?error=oauth`. |
+| `/auth/callback` | `app/auth/callback/route.ts` | Pública | Intercambia el código PKCE o verifica `token_hash` (confirmación cross-device / recuperación) y redirige a `/editor`, `/auth/restablecer` o `/auth?error=…`. |
 | `/editor` | `app/(editor)/editor/page.tsx` | Protegida | Experiencia principal de diseño 3D, guardado, exportación y publicación. |
 | `/enlaces` | `app/enlaces/page.tsx` | Protegida | Listado, filtros, versiones, respuestas y acciones sobre enlaces. |
 | `/perfil` | `app/perfil/page.tsx` | Protegida | Marca del taller, datos de contacto, logo, suscripción y baja. |

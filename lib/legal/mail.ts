@@ -32,7 +32,7 @@ function shell(title: string, body: string): string {
   return `<div style="${WRAP_STYLE}"><h2 style="margin:0 0 8px">${title}</h2>${body}</div>`;
 }
 
-/** `$ 36.799` o null si el precio no está disponible (nunca inventar). */
+/** Ej. `$ 36.399` o null si el precio no está disponible (nunca inventar). */
 function priceText(amountArs: number | null): string {
   if (amountArs == null) return 'el precio vigente del plan';
   return formatArs(amountArs) ?? 'el precio vigente del plan';
