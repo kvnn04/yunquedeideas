@@ -13,11 +13,13 @@
  *     aunque su enlace público siga vigente hasta los 30.
  *   · Terminada la ventana de respaldo se limpia `projects.state` y el archivo
  *     original, pero quedan título, links, respuestas y ficha histórica.
- *   · Tope PRO: 15 links activos a la vez. Activo = link vigente que todavía
- *     espera respuesta del cliente (una observación sin decisión sigue activa).
+ *   · Tope PRO: 10 links activos a la vez + 80 links generados por mes
+ *     calendario (America/Argentina/Buenos_Aires). Activo = link vigente que
+ *     todavía espera respuesta del cliente (una observación sin decisión sigue
+ *     activa).
  *   · Tope FREE: 2 links activos a la vez + 10 links generados por mes
- *     calendario (America/Argentina/Buenos_Aires). El contador mensual vive en
- *     `users` y solo incrementa con publicaciones hechas en plan FREE.
+ *     calendario. El contador mensual FREE vive en `users` (migración 0019);
+ *     el de los planes pagados usa `user_monthly_link_usage` (migración 0022).
  *
  * Módulo PURO: la UI y el server comparten exactamente las mismas cuentas.
  * ============================================================================ */
@@ -27,19 +29,55 @@ import type { PlanOrNull } from '@/lib/permissions';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-/** Tope de links activos por usuario PRO (por link, no por proyecto). */
-export const ACTIVE_LINKS_LIMIT = 15;
 /** Tope de links activos del plan FREE (decisión del titular, dic-2026). */
 export const FREE_ACTIVE_LINKS_LIMIT = 2;
 /** Cupo mensual de links generados con plan FREE. */
 export const FREE_MONTHLY_LINKS_LIMIT = 10;
+/** Tope de links activos por usuario PRO (por link, no por proyecto). */
+export const PRO_ACTIVE_LINKS_LIMIT = 10;
+/** Cupo mensual de links generados con plan PRO. */
+export const PRO_MONTHLY_LINKS_LIMIT = 80;
+
+/**
+ * Tier de cupo mensual. `pro_grace` comparte los topes de PRO durante la
+ * ventana de gracia (R7 de spec_auth) y `null` (visitante) cae en PRO, igual
+ * que el comportamiento histórico de los topes activos.
+ */
+export type LinkQuotaTier = 'free' | 'pro';
+
+export interface PlanLinkLimits {
+  activeLinks: number;
+  monthlyLinks: number;
+}
+
+/** Topes por tier: agregar un plan nuevo no requiere SQL, solo esta tabla. */
+export const LINK_LIMITS: Record<LinkQuotaTier, PlanLinkLimits> = {
+  free: {
+    activeLinks: FREE_ACTIVE_LINKS_LIMIT,
+    monthlyLinks: FREE_MONTHLY_LINKS_LIMIT,
+  },
+  pro: {
+    activeLinks: PRO_ACTIVE_LINKS_LIMIT,
+    monthlyLinks: PRO_MONTHLY_LINKS_LIMIT,
+  },
+};
+
+/** Resuelve el tier de cupo del plan vigente (`pro_grace` ⇒ `pro`). */
+export function linkQuotaTierFor(plan: PlanOrNull): LinkQuotaTier {
+  return plan === 'free' ? 'free' : 'pro';
+}
 
 /**
  * Tope de links activos según el plan VIGENTE. `pro_grace` conserva el tope
  * PRO (R7 de spec_auth: la ventana de gracia mantiene el acceso).
  */
 export function activeLinksLimitFor(plan: PlanOrNull): number {
-  return plan === 'free' ? FREE_ACTIVE_LINKS_LIMIT : ACTIVE_LINKS_LIMIT;
+  return LINK_LIMITS[linkQuotaTierFor(plan)].activeLinks;
+}
+
+/** Cupo mensual de links generados según el plan VIGENTE. */
+export function monthlyLinksLimitFor(plan: PlanOrNull): number {
+  return LINK_LIMITS[linkQuotaTierFor(plan)].monthlyLinks;
 }
 
 /**
@@ -64,16 +102,25 @@ export function monthKeyArgentina(date: Date = new Date()): string {
   return new Date(safe.getTime() - 3 * HOUR_MS).toISOString().slice(0, 7);
 }
 
-/** Uso mensual FREE de una fila de `users` (contador persistente). */
-export interface FreeLinkUsage {
+/** Uso mensual de links de una cuenta (contador persistente por plan). */
+export interface MonthlyLinkUsage {
   monthKey: string;
   monthlyUsed: number;
   monthlyLimit: number;
 }
 
+/** Alias histórico: el contador FREE ahora comparte la forma genérica. */
+export type FreeLinkUsage = MonthlyLinkUsage;
+
+function normalizedMonthlyCount(value: number | string | null | undefined): number {
+  const raw = typeof value === 'number' ? value : Number(value ?? 0);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+}
+
 /**
- * Normaliza el contador de la cuenta. El cupo SOLO cuenta links creados con
- * plan FREE: si la clave guardada es de otro mes, el mes arranca en 0.
+ * Normaliza el contador legacy de FREE (`users`, migración 0019). El cupo
+ * SOLO cuenta links creados con plan FREE: si la clave guardada es de otro
+ * mes, el mes arranca en 0.
  */
 export function freeLinkUsageFromRow(
   row: {
@@ -81,17 +128,32 @@ export function freeLinkUsageFromRow(
     free_links_month_count?: number | string | null;
   },
   now: Date = new Date(),
-): FreeLinkUsage {
+): MonthlyLinkUsage {
   const monthKey = monthKeyArgentina(now);
-  const raw =
-    typeof row.free_links_month_count === 'number'
-      ? row.free_links_month_count
-      : Number(row.free_links_month_count ?? 0);
-  const count = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  const count = normalizedMonthlyCount(row.free_links_month_count);
   return {
     monthKey,
     monthlyUsed: row.free_links_month_key === monthKey ? count : 0,
     monthlyLimit: FREE_MONTHLY_LINKS_LIMIT,
+  };
+}
+
+/**
+ * Normaliza el contador genérico de un plan pagado
+ * (`user_monthly_link_usage`, migración 0022). Si la fila es de otro mes, el
+ * mes arranca en 0 sin tocar la DB.
+ */
+export function monthlyLinkUsageFromRow(
+  row: { month_key?: string | null; count?: number | string | null } | null | undefined,
+  monthlyLimit: number,
+  now: Date = new Date(),
+): MonthlyLinkUsage {
+  const monthKey = monthKeyArgentina(now);
+  const count = normalizedMonthlyCount(row?.count);
+  return {
+    monthKey,
+    monthlyUsed: row?.month_key === monthKey ? count : 0,
+    monthlyLimit,
   };
 }
 

@@ -21,7 +21,7 @@ Antes de los hallazgos, conviene registrar las fortalezas porque explican por qu
 - **Identidad propia:** carbón casi negro, dorado, crema, madera y una escena 3D central. No se percibe como un SaaS genérico.
 - **Flujo completo:** diseñar → guardar → ficha técnica → publicar enlace → respuesta del cliente → historial en “Mis enlaces”.
 - **Separación de audiencias:** el editor habla al taller; el visor habla al cliente final y no expone escala, rotación, margen ni herramientas.
-- **Estados pensados:** vigente, por vencer, vencido, aprobado, rechazado, con observación; ventanas de respaldo y cupo de 15 activos.
+- **Estados pensados:** vigente, por vencer, vencido, aprobado, rechazado, con observación; ventanas de respaldo y cupo de 2 activos (FREE) / 10 (PRO) más 10/80 por mes calendario.
 - **Modales cuidados:** foco atrapado, Escape, retorno de foco y bloqueo de scroll mediante `useDialogFocus`.
 - **Formularios legales:** labels visibles, ayudas, errores inline, honeypot y éxito con código copiable.
 - **Copy rioplatense:** claro, humano y consistente en la mayoría de las superficies.
@@ -140,15 +140,15 @@ El chip muestra “Sincronizado” si no hay `lastSavedAt`; mezcla `dirty` con `
 
 ### 6.4 El cupo y la vigencia conviven con reglas viejas
 
-La regla actual es 48 h y 15 activos. Los links publicados antes de la regla podían conservar ventanas distintas (hasta 30 días), y el respaldo editable tiene sus propias ventanas de 15/7 días con tope global de 15.
+La regla actual es 48 h y 2 activos / 10 por mes en FREE, 10 activos / 80 por mes en PRO. Los links publicados antes de la regla podían conservar ventanas distintas (hasta 30 días), y el respaldo editable tiene sus propias ventanas de 15/7 días con tope global de 15.
 
 **Consecuencia:** la UI muestra varios relojes a la vez —vigencia pública, respaldo editable, cupo— y no siempre explicita cuál manda. El copy de “Mis enlaces” ayuda, pero la convivencia de reglas exige atención.
 
-### 6.5 El paywall promete más de lo que el sistema entrega
+### 6.5 El paywall y Términos ya declaran los topes
 
-El paywall dice “Enlaces ilimitados para WhatsApp” y Términos promete “enlaces comerciales ilimitados”, pero el sistema limita a 15 enlaces activos pendientes por taller.
+El paywall usa el beneficio real de PRO (“Hasta 10 enlaces activos a la vez y 80 por mes calendario”) y Términos declara los mismos números. La promesa de “enlaces ilimitados” quedó retirada.
 
-**Consecuencia:** el usuario paga esperando un límite que no existe. Es una tensión de confianza, no solo de copy.
+**Estado:** resuelto. Si cambian los topes en `lib/links/retention.ts`, los textos se actualizan solos porque se componen desde esas constantes.
 
 ---
 
@@ -394,11 +394,11 @@ Una decisión por enlace; un comentario de 1–300 code points; el mismo texto e
 
 **Consecuencia:** el contrato es sólido, pero el usuario no siempre entiende que no puede corregir una decisión: el visor no lo advierte antes de decidir y, una vez registrada, solo muestra el estado.
 
-### 13.3 El cupo de 15 activos no se libera con una observación
+### 13.3 El cupo de activos no se libera con una observación
 
-Solo aprobar o rechazar libera cupo; una observación sola no. El contador del modal y el de “Mis enlaces” lo reflejan.
+Solo aprobar o rechazar libera un cupo activo; una observación sola no. El contador del modal y el de “Mis enlaces” lo reflejan. El cupo mensual, además, no se recupera al borrar un enlace.
 
-**Consecuencia:** un taller con 15 propuestas observadas pero sin decisión no puede publicar una nueva. Es correcto según la regla, pero puede sorprender si el cliente ya dejó una observación.
+**Consecuencia:** un taller con 10 propuestas observadas pero sin decisión (2 en FREE) no puede publicar una nueva. Es correcto según la regla, pero puede sorprender si el cliente ya dejó una observación.
 
 ### 13.4 Copiar/compartir se bloquea, abrir no
 
@@ -417,7 +417,7 @@ Esta tabla no es un plan de implementación; es un orden de lectura de los halla
 | Alto | Cargar una tipografía real y fijar la escala | Cambia todas las pantallas a la vez y estabiliza la primera impresión. |
 | Alto | Corregir `bg-surface` | Cinco bloques del modal de enlace hoy quedan transparentes. |
 | Alto | `h1`, contraste y áreas táctiles del visor | Es la pantalla que ve el cliente final y la que decide la compra. |
-| Alto | Copy que promete de más | “Enlaces ilimitados”, restauración de cuenta y nota de go-live afectan la confianza. |
+| Alto | Copy que promete de más | La restauración de cuenta y la nota de go-live todavía afectan la confianza; los topes de enlaces ya se declaran con sus números reales. |
 | Alto | Paywall con scroll en mobile | Un CTA inaccesible bloquea la conversión. |
 | Medio | Estados de tiempo y vencimiento | “Mis enlaces” no refresca su reloj y el visor no reevalúa la decisión al vencer. |
 | Medio | Densidad de la fila de enlaces | La gestión diaria se vuelve lenta en mobile. |

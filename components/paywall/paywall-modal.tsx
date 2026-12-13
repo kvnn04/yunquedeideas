@@ -20,6 +20,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { authCallbackUrl } from '@/lib/auth/urls';
 import { formatArs } from '@/lib/payments/core';
 import { LEGAL_LINKS } from '@/lib/legal/links';
+import { PRO_LINK_BENEFIT } from '@/lib/plans/presentation';
 import { useDialogFocus } from '@/lib/ui/use-dialog-focus';
 
 /**
@@ -45,7 +46,7 @@ export interface PriceInfo {
 
 const BENEFITS = [
   { icon: ShieldCheck, text: 'Sin marca de agua en tus renders' },
-  { icon: Link2, text: 'Aumento de límites de enlaces y enlaces activos' },
+  { icon: Link2, text: PRO_LINK_BENEFIT },
   { icon: FileDown, text: 'Fichas en HD (PNG / PDF)' },
   { icon: BadgeCheck, text: 'Tu logo en la cabecera de la ficha' },
 ];

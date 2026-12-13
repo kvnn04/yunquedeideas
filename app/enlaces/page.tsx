@@ -9,7 +9,7 @@ import type { LinkManagementRow } from '@/lib/links/management';
 import { normalizeLinkTitle } from '@/lib/links/title';
 import { workshopSlugOrFallback } from '@/lib/links/path';
 import { projectBackupDeadlineMs, type LinkRetentionInput } from '@/lib/links/retention';
-import { readFreeLinkUsage } from '@/lib/links/free-quota';
+import { readMonthlyLinkUsage } from '@/lib/links/monthly-quota';
 import { cleanupExpiredLinks } from '@/lib/links/cleanup';
 import { linkShouldBeDeleted } from '@/lib/links/management';
 import { cleanupExpiredProjectBackups } from '@/lib/projects/cleanup';
@@ -88,10 +88,9 @@ export default async function LinksPage() {
     (headerRow?.logo_thumb_url as string | null) ?? null,
   );
 
-  /* Contador mensual FREE (persistente en `users`). Fail-soft: si la migración
-   * 0019 todavía no está aplicada, se devuelve null y la página sigue. */
-  const freeUsage =
-    headerPlan === 'free' ? await readFreeLinkUsage(service, user.id) : null;
+  /* Contador mensual del plan vigente (FREE en `users`; PRO en la tabla
+   * genérica de la migración 0022). Fail-soft: sin dato, la página sigue. */
+  const monthlyUsage = await readMonthlyLinkUsage(service, user.id, headerPlan);
 
   /* Limpieza perezosa de links vencidos sin aprobación y de respaldos
    * editables cuya ventana terminó. Fail-soft: el listado sigue. */
@@ -357,7 +356,7 @@ export default async function LinksPage() {
       plan={headerPlan}
       workshopSlug={headerWorkshopSlug}
       userId={user.id}
-      freeUsage={freeUsage}
+      monthlyUsage={monthlyUsage}
       editableProjects={editableProjects}
     />
   );

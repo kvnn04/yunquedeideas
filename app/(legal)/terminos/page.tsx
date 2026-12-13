@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { LEGAL_ENTITY, LEGAL_LINKS, legalMetadata } from '@/lib/legal/config';
 import { LEGAL_WITHDRAWAL_DAYS } from '@/lib/legal/requests';
+import { PRO_ACTIVE_LINKS_LIMIT, PRO_MONTHLY_LINKS_LIMIT } from '@/lib/links/retention';
 import { readLegalPrice } from '@/lib/legal/service';
 import LegalIdentity from '@/components/legal/legal-identity';
 import LegalMeta from '@/components/legal/legal-meta';
@@ -78,9 +79,10 @@ export default async function TermsPage() {
       <p>
         El <strong>Plan Free</strong> es permanente y permite usar el editor con límites: un
         proyecto, un diseño y marca de agua en las salidas. El <strong>Plan PRO</strong> es mensual
-        y agrega, mientras esté activo: salidas sin marca de agua, enlaces comerciales ilimitados,
-        fichas en HD (PNG/PDF) y el logo del taller en la cabecera. Las funciones de cada plan se
-        muestran antes de contratar y en el editor.
+        y agrega, mientras esté activo: salidas sin marca de agua, hasta{' '}
+        {PRO_ACTIVE_LINKS_LIMIT} enlaces activos a la vez y {PRO_MONTHLY_LINKS_LIMIT} enlaces por
+        mes calendario, fichas en HD (PNG/PDF) y el logo del taller en la cabecera. Las funciones
+        de cada plan se muestran antes de contratar y en el editor.
       </p>
 
       <h2>5. Precio, moneda e impuestos</h2>

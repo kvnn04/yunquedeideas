@@ -26,11 +26,10 @@ import {
 } from '@/lib/links/states';
 import { publicLinkPath } from '@/lib/links/path';
 import {
-  ACTIVE_LINKS_LIMIT,
-  FREE_ACTIVE_LINKS_LIMIT,
-  FREE_MONTHLY_LINKS_LIMIT,
+  activeLinksLimitFor,
+  monthlyLinksLimitFor,
   monthKeyArgentina,
-  type FreeLinkUsage,
+  type MonthlyLinkUsage,
 } from '@/lib/links/retention';
 import {
   encodeLinkTexture,
@@ -92,11 +91,11 @@ export interface PublishResult {
   message: string;
   /** `wa.me/?text=…` sin destinatario: WhatsApp abre el selector de contactos. */
   whatsappHref: string;
-  /** Tope de links activos después de este publish (FREE 2 / PRO 15). */
+  /** Tope de links activos después de este publish (FREE 2 / PRO 10). */
   activeCount?: number;
   activeLimit?: number;
-  /** Uso mensual FREE devuelto por el server (null en PRO). */
-  freeUsage?: FreeLinkUsage | null;
+  /** Uso mensual del plan después de este publish (FREE 10 / PRO 80). */
+  monthlyUsage?: MonthlyLinkUsage | null;
 }
 
 function formatEsDate(iso: string): string {
@@ -142,13 +141,11 @@ export default function LinkModal({
    * desde «Mis enlaces». El ref evita pisar lo que el taller ya escribió. */
   const [linkTitle, setLinkTitle] = useState('');
   const linkTitleTouchedRef = useRef(false);
-  /* Tope de activos: FREE 2 · PRO 15 (vigentes que esperan respuesta). */
+  /* Tope de activos: FREE 2 · PRO 10 (vigentes que esperan respuesta). */
   const [activeCount, setActiveCount] = useState<number | null>(null);
-  const [activeLimit, setActiveLimit] = useState<number>(
-    plan === 'free' ? FREE_ACTIVE_LINKS_LIMIT : ACTIVE_LINKS_LIMIT,
-  );
-  /* Cupo mensual FREE (10 por mes calendario): null ⇒ PRO/sin dato. */
-  const [freeUsage, setFreeUsage] = useState<FreeLinkUsage | null>(null);
+  const [activeLimit, setActiveLimit] = useState<number>(activeLinksLimitFor(plan));
+  /* Cupo mensual del plan (FREE 10 · PRO 80): null ⇒ todavía sin dato. */
+  const [monthlyUsage, setMonthlyUsage] = useState<MonthlyLinkUsage | null>(null);
   /* Último plan visto: distingue cambio de plan (Realtime) de la apertura. */
   const planRef = useRef<Plan | null>(plan);
   const activeFamily = resolveProduct(useEditorStore((s) => s.mateModel)).family;
@@ -160,7 +157,10 @@ export default function LinkModal({
   const dialogRef = useDialogFocus<HTMLDivElement>(open, onClose);
   const activeLimitReached = activeCount !== null && activeCount >= activeLimit;
   const monthlyLimitReached =
-    freeUsage !== null && freeUsage.monthlyUsed >= freeUsage.monthlyLimit;
+    monthlyUsage !== null && monthlyUsage.monthlyUsed >= monthlyUsage.monthlyLimit;
+  /* FREE al límite mensual sigue pudiendo publicar para ver el Paywall;
+   * PRO no tiene upgrade, así que el botón se bloquea antes del round-trip. */
+  const monthlyPublishBlocked = monthlyLimitReached && plan !== 'free';
 
   /* Al abrir: reset + listado de versiones (R1 panel del editor). */
   useEffect(() => {
@@ -172,10 +172,8 @@ export default function LinkModal({
     setConfirmDeleteId(null);
     setDeletingId(null);
     setActiveCount(null);
-    setActiveLimit(
-      planRef.current === 'free' ? FREE_ACTIVE_LINKS_LIMIT : ACTIVE_LINKS_LIMIT,
-    );
-    setFreeUsage(null);
+    setActiveLimit(activeLinksLimitFor(planRef.current));
+    setMonthlyUsage(null);
     linkTitleTouchedRef.current = false;
     setLinkTitle(defaultLinkTitle(projectTitle, 1));
     if (!projectId) {
@@ -189,7 +187,7 @@ export default function LinkModal({
             versions: LinkVersionRow[];
             activeCount?: number | null;
             activeLimit?: number;
-            freeUsage?: FreeLinkUsage | null;
+            monthlyUsage?: MonthlyLinkUsage | null;
           }) => {
             setVersions(data.versions);
             if (!linkTitleTouchedRef.current) {
@@ -199,7 +197,7 @@ export default function LinkModal({
               typeof data.activeCount === 'number' ? data.activeCount : null,
             );
             if (typeof data.activeLimit === 'number') setActiveLimit(data.activeLimit);
-            setFreeUsage(data.freeUsage ?? null);
+            setMonthlyUsage(data.monthlyUsage ?? null);
           },
         )
         .catch(() => setVersions(null))
@@ -219,11 +217,11 @@ export default function LinkModal({
         (data: {
           activeCount?: number | null;
           activeLimit?: number;
-          freeUsage?: FreeLinkUsage | null;
+          monthlyUsage?: MonthlyLinkUsage | null;
         }) => {
           setActiveCount(typeof data.activeCount === 'number' ? data.activeCount : null);
           if (typeof data.activeLimit === 'number') setActiveLimit(data.activeLimit);
-          setFreeUsage(data.freeUsage ?? null);
+          setMonthlyUsage(data.monthlyUsage ?? null);
         },
       )
       .catch(() => {
@@ -244,6 +242,12 @@ export default function LinkModal({
     if (activeLimitReached) {
       setBlocker(
         `Alcanzaste el máximo de ${activeLimit} enlaces activos (${activeCount}/${activeLimit}). Esperá la respuesta del cliente, eliminá un enlace o dejá que venza para liberar un cupo.`,
+      );
+      return;
+    }
+    if (monthlyUsage && monthlyUsage.monthlyUsed >= monthlyUsage.monthlyLimit && plan !== 'free') {
+      setBlocker(
+        `Alcanzaste el máximo de ${monthlyUsage.monthlyLimit} enlaces por mes calendario (${monthlyUsage.monthlyUsed}/${monthlyUsage.monthlyLimit}). El cupo se renueva el 1° del mes siguiente.`,
       );
       return;
     }
@@ -383,18 +387,15 @@ export default function LinkModal({
           | { code?: string; monthKey?: string; monthlyUsed?: number; monthlyLimit?: number }
           | null;
         if (paywall?.code === 'FREE_MONTHLY_LINKS_LIMIT') {
-          setFreeUsage({
+          const freeLimit = monthlyLinksLimitFor('free');
+          setMonthlyUsage({
             monthKey: paywall.monthKey ?? monthKeyArgentina(),
             monthlyUsed: Math.max(
               0,
-              typeof paywall.monthlyUsed === 'number'
-                ? paywall.monthlyUsed
-                : FREE_MONTHLY_LINKS_LIMIT,
+              typeof paywall.monthlyUsed === 'number' ? paywall.monthlyUsed : freeLimit,
             ),
             monthlyLimit:
-              typeof paywall.monthlyLimit === 'number'
-                ? paywall.monthlyLimit
-                : FREE_MONTHLY_LINKS_LIMIT,
+              typeof paywall.monthlyLimit === 'number' ? paywall.monthlyLimit : freeLimit,
           });
         }
         onPaywallRequest(); // FREE ⇒ Paywall (decisión server-side, R8)
@@ -406,7 +407,15 @@ export default function LinkModal({
       }
       const data = (await response.json().catch(() => null)) as
         | PublishResult
-        | { error?: string; reason?: string; activeCount?: number; limit?: number }
+        | {
+            error?: string;
+            reason?: string;
+            activeCount?: number;
+            limit?: number;
+            monthKey?: string;
+            monthlyUsed?: number;
+            monthlyLimit?: number;
+          }
         | null;
       if (data && 'error' in data && data.error === 'PROJECT_ARCHIVED') {
         setBlocker(
@@ -424,6 +433,22 @@ export default function LinkModal({
         );
         return;
       }
+      if (data && 'error' in data && data.error === 'PRO_MONTHLY_LINKS_LIMIT') {
+        const limit =
+          typeof data.monthlyLimit === 'number'
+            ? data.monthlyLimit
+            : monthlyLinksLimitFor(plan);
+        const used = typeof data.monthlyUsed === 'number' ? data.monthlyUsed : limit;
+        setMonthlyUsage({
+          monthKey: data.monthKey ?? monthKeyArgentina(),
+          monthlyUsed: used,
+          monthlyLimit: limit,
+        });
+        setBlocker(
+          `Alcanzaste el máximo de ${limit} enlaces por mes calendario (${used}/${limit}). El cupo se renueva el 1° del mes siguiente.`,
+        );
+        return;
+      }
       if (!response.ok || !data || !('linkId' in data)) {
         setError('No se pudo publicar el enlace (intenta de nuevo).');
         return;
@@ -432,7 +457,7 @@ export default function LinkModal({
       setLinkTitle(data.title);
       setActiveCount((current) => data.activeCount ?? (current ?? 0) + 1);
       if (typeof data.activeLimit === 'number') setActiveLimit(data.activeLimit);
-      setFreeUsage(data.freeUsage ?? null);
+      setMonthlyUsage(data.monthlyUsage ?? null);
       setCopied(false);
       setError(null);
       /* Refresca el listado con la versión nueva encima (R1). */
@@ -636,7 +661,7 @@ export default function LinkModal({
                 {activeCount === null ? '—' : activeCount}/{activeLimit}
               </span>
             </div>
-            {freeUsage && (
+            {monthlyUsage && (
               <p className="text-sm leading-relaxed text-muted-strong">
                 <span className="font-semibold tabular-nums text-foreground/90">
                   {activeCount === null ? '—' : activeCount}/{activeLimit} activos
@@ -649,7 +674,7 @@ export default function LinkModal({
                       : 'font-semibold tabular-nums text-foreground/90'
                   }
                 >
-                  {freeUsage.monthlyUsed}/{FREE_MONTHLY_LINKS_LIMIT} usados este mes
+                  {monthlyUsage.monthlyUsed}/{monthlyUsage.monthlyLimit} usados este mes
                 </span>
               </p>
             )}
@@ -659,10 +684,11 @@ export default function LinkModal({
                 respuesta del cliente, eliminá un enlace o dejá que venza alguno.
               </p>
             )}
-            {monthlyLimitReached && !activeLimitReached && (
+            {monthlyUsage && monthlyLimitReached && !activeLimitReached && (
               <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-3 text-base leading-relaxed text-warning">
-                Alcanzaste los {FREE_MONTHLY_LINKS_LIMIT} enlaces del plan FREE de este mes. El
-                cupo se renueva el 1° del mes siguiente; con PRO publicás sin este tope.
+                {plan === 'free'
+                  ? `Alcanzaste los ${monthlyUsage.monthlyLimit} enlaces del plan FREE de este mes. El cupo se renueva el 1° del mes siguiente; con PRO tenés más cupo.`
+                  : `Alcanzaste los ${monthlyUsage.monthlyLimit} enlaces del plan PRO de este mes. El cupo se renueva el 1° del mes siguiente.`}
               </p>
             )}
             {blocker && (
@@ -699,7 +725,7 @@ export default function LinkModal({
               variant="primary"
               size="md"
               className="w-full justify-center"
-              disabled={busy || activeLimitReached}
+              disabled={busy || activeLimitReached || monthlyPublishBlocked}
               onClick={() => void handlePublish()}
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}

@@ -36,7 +36,7 @@ Tres tarjetas en una grilla de tres columnas:
 | Métrica | Cálculo |
 | --- | --- |
 | Enlaces | Total de filas cargadas |
-| Activos (esperando respuesta) | `X/15`: solo vigentes o por vencer, sin decisión |
+| Activos (esperando respuesta) | `X/2` en FREE y `X/10` en PRO: solo vigentes o por vencer, sin decisión |
 | Con observación | Cualquier fila con observación, aunque ya tenga decisión |
 
 “Con observación” es transversal: puede solaparse con Aprobados. La grilla no cambia a una columna en mobile; en 320–360 px queda comprimida.
@@ -115,9 +115,10 @@ La fila muestra:
 | Respaldo aprobado | 15 días desde la aprobación |
 | Respaldo con comentario o vencido | 7 días desde el comentario o el vencimiento |
 | Tope global de respaldo | 15 días desde la creación del link |
-| Cupo activo | 15 links pendientes y vigentes |
+| Cupo activo | 2 links pendientes y vigentes en FREE; 10 en PRO |
+| Cupo mensual | 10 links generados por mes calendario (AR) en FREE; 80 en PRO |
 
-Una observación sola no libera cupo ni renueva la vigencia. Aprobar o rechazar sí libera cupo.
+Una observación sola no libera cupo ni renueva la vigencia. Aprobar o rechazar sí libera un cupo activo, pero **no** devuelve cupo mensual. El cupo mensual se renueva el 1° del mes calendario argentino.
 
 ### 3.4 Acciones
 
@@ -175,8 +176,9 @@ Aunque se abre desde el editor, es el detalle operativo del enlace y comparte le
 | --- | --- |
 | Explicación | Cada publicación crea una versión nueva vigente 48 h; las anteriores quedan intactas; una observación no renueva |
 | Qué se publica | Copy según familia: mate (rotación, escala y espejo), caja/tabla (rotación y escala), caja bolsa (escala, posición, modo y acabado) |
-| Contador | “Propuestas esperando respuesta” `X/15` |
-| Límite | Bloqueo y aviso al llegar a 15 |
+| Contador | “Propuestas esperando respuesta” `X/2` (FREE) o `X/10` (PRO) |
+| Cupo mensual | `X/10` (FREE) o `X/80` (PRO) usados este mes |
+| Límite | Bloqueo y aviso al llegar al tope activo o al cupo mensual |
 | Nombre | “Nombre de esta propuesta”, máximo 80, precarga `título · vN` |
 | CTA | “Publicar versión nueva” |
 
@@ -188,7 +190,9 @@ El nombre se puede editar después desde “Mis enlaces” sin afectar a otras v
 | --- | --- |
 | Proyecto sin guardar | “Guardá el proyecto para poder publicar.” |
 | Sin diseño | “Cargá el diseño del grabado para congelar la versión (vive en la pestaña Diseño).” |
-| Límite de 15 | “Alcanzaste el máximo de 15 enlaces activos…” |
+| Límite activo | “Alcanzaste el máximo de 10 enlaces activos…” (PRO) o 2 (FREE) |
+| Cupo mensual PRO | “Alcanzaste el máximo de 80 enlaces por mes calendario…” (409, sin Paywall) |
+| Cupo mensual FREE | 402 con Paywall; el modal refleja `10/10` antes de abrir |
 | Textura >300 KB | “El diseño es demasiado denso…” |
 | Original >10 MB | “No se pudo congelar el archivo original…” |
 | 402 | Abre el paywall |
@@ -221,7 +225,7 @@ Cada versión muestra:
 - Observación desplegable con fecha, canal y estado del email.
 - Decisión con fecha.
 
-El borrado libera cupo si la versión esperaba respuesta. La lista se actualiza localmente al publicar o eliminar, sin recargar la página.
+El borrado libera un cupo **activo** si la versión esperaba respuesta, pero no devuelve cupo mensual. La lista se actualiza localmente al publicar o eliminar, sin recargar la página.
 
 ---
 

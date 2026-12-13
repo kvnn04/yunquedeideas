@@ -184,9 +184,10 @@ Proceso:
 2. Publica una variante con título propio (máx. 80).
 3. Recibe `linkId`, `version` y `expiresAt`.
 4. El servidor revalida plan y ownership, congela el `mateConfig` desde `projects.state` y rechaza:
-   - FREE con 402.
+   - FREE con el cupo mensual agotado (402 + Paywall).
    - Proyecto archivado con 409.
-   - Tope de 15 activos con 409.
+   - Tope de 10 activos (PRO) o 2 (FREE) con 409 `ACTIVE_LINKS_LIMIT`.
+   - Cupo mensual PRO agotado (80) con 409 `PRO_MONTHLY_LINKS_LIMIT`, sin Paywall.
 
 Resultado:
 
@@ -202,7 +203,7 @@ Resultado:
 - El panel lista versiones nuevas primero.
 - Badges: VIGENTE, POR VENCER, VENCIDO, APROBADO, RECHAZADO.
 - Muestra observación y decisión.
-- Tope de 15 links activos.
+- Tope de 2 links activos (FREE) / 10 (PRO), con cupo mensual de 10/80.
 - No hay historial de versiones del proyecto ni rollback; el versionado visible es el de enlaces comerciales.
 - Descargas disponibles: Foto HD, PNG de ficha y PDF A4. No hay descarga del modelo 3D ni del estado del proyecto.
 

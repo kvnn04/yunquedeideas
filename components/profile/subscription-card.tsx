@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CircleX, Download, ExternalLink, Mail, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, CircleX, Download, ExternalLink, Mail, RefreshCw, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button';
+import PlanBadge from '@/components/plans/plan-badge';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
+import { planExcludes, planIncludes, PRO_LINKS_COPY } from '@/lib/plans/presentation';
 import {
   formatArs,
   formatDateAR,
@@ -114,6 +116,12 @@ interface BadgeStyle {
 
 /* Badge por estado (colores del sistema: emerald ok, amber aviso, rose/rojo disputa). */
 function badgeFor(view: SubscriptionView): BadgeStyle {
+  if (view.status === 'sin_suscripcion') {
+    return {
+      className: 'bg-foreground/[.04] text-muted border-line',
+      label: 'SIN SUSCRIPCIÓN',
+    };
+  }
   if (view.status === 'revocada') {
     if (view.closureReason === 'chargeback') {
       return {
@@ -187,9 +195,12 @@ export default function SubscriptionCard({
   onUpgrade: () => void;
 }) {
   const router = useRouter();
-  const planPro = sub?.plan === 'pro';
-  const planGrace = sub?.plan === 'pro_grace';
-  const badge = sub ? badgeFor(sub) : { className: 'bg-foreground/[.04] text-muted border-line', label: SUBSCRIPTION_STATUS_LABEL.inactiva };
+  const currentPlan = sub?.plan ?? 'free';
+  const planPro = currentPlan === 'pro';
+  const planGrace = currentPlan === 'pro_grace';
+  const planIncludesList = planIncludes(currentPlan);
+  const planExcludesList = planExcludes(currentPlan);
+  const badge = sub ? badgeFor(sub) : { className: 'bg-foreground/[.04] text-muted border-line', label: 'SIN SUSCRIPCIÓN' };
   const anchorDay = sub?.cycleAnchorDate ? cycleAnchorDayOfStr(sub.cycleAnchorDate) : null;
   const nextChargeMs = !planPro && anchorDay ? nextCycleDateMs(anchorDay, nowMs) : null;
   const frozenText =
@@ -448,10 +459,11 @@ export default function SubscriptionCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-foreground">Plan PRO</h2>
+          <h2 className="text-lg font-semibold text-foreground">Tu plan y suscripción</h2>
           <p className="mt-1.5 text-base leading-relaxed text-foreground/90">
-            Tu ciclo de cobro: débito automático de tarjeta. Podés cancelar cuando quieras desde
-            acá.
+            {planPro || planGrace
+              ? 'Tu ciclo de cobro: débito automático de tarjeta. Podés cancelar cuando quieras desde acá.'
+              : 'Estás en el Plan Free. Podés pasar a PRO cuando necesites outputs sin marca de agua y más enlaces activos.'}
           </p>
         </div>
         <span className={`shrink-0 rounded-md border px-2.5 py-1 text-sm font-semibold uppercase tracking-wide ${badge.className}`}>
@@ -459,12 +471,41 @@ export default function SubscriptionCard({
         </span>
       </div>
 
+      <div className="mt-4 rounded-lg border border-line bg-surface px-3.5 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <PlanBadge plan={currentPlan} />
+          <p className="text-sm font-semibold text-foreground">Tu plan actual</p>
+          <span className="text-sm text-muted">·</span>
+          <p className="text-sm text-muted-strong">
+            {currentPlan === 'free'
+              ? 'Sin costo'
+              : planGrace
+                ? 'Acceso PRO durante la ventana de gracia'
+                : 'Suscripción mensual activa'}
+          </p>
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {planIncludesList.map((item) => (
+            <li key={item} className="flex items-start gap-2 text-sm text-foreground/90">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+              {item}
+            </li>
+          ))}
+        </ul>
+        {planExcludesList.length > 0 && (
+          <p className="mt-3 border-t border-line/60 pt-2.5 text-sm leading-relaxed text-muted">
+            <span className="font-semibold text-muted-strong">No incluye:</span>{' '}
+            {planExcludesList.join(' · ')}
+          </p>
+        )}
+      </div>
+
       {canUpgrade && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-3">
           <div>
             <p className="text-base font-semibold text-foreground">Pasá al Plan PRO</p>
             <p className="text-base text-muted-strong">
-              Sin marca de agua, fichas en HD y más enlaces para compartir.
+              Sin marca de agua, Foto HD / Ficha PNG-PDF y {PRO_LINKS_COPY.toLowerCase()}.
             </p>
           </div>
           <Button variant="primary" size="sm" onClick={onUpgrade}>

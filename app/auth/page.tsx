@@ -13,7 +13,7 @@ import AuthOverlay from '@/components/auth/auth-overlay';
 export default async function AuthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cuenta?: string; error?: string }>;
+  searchParams: Promise<{ cuenta?: string; error?: string; modo?: string }>;
 }) {
   const supabase = await createSupabaseServerClient();
   const {
@@ -22,7 +22,7 @@ export default async function AuthPage({
 
   if (user) redirect('/editor');
 
-  const { cuenta, error } = await searchParams;
+  const { cuenta, error, modo } = await searchParams;
   const banner =
     cuenta === 'eliminada'
       ? 'Cuenta enviada a eliminación. Tus datos se purgan a los 30 días — escribinos desde este email si querés restaurar.'
@@ -36,5 +36,9 @@ export default async function AuthPage({
               ? 'No pudimos completar el acceso. Probá de nuevo o entrá con tu email.'
               : undefined;
 
-  return <AuthOverlay banner={banner} />;
+  /* La Home usa `?modo=registro` para abrir directamente el alta. Cualquier
+   * otro valor (o ninguno) conserva el comportamiento histórico: login. */
+  const initialMode = modo === 'registro' || modo === 'signup' ? 'signup' : 'signin';
+
+  return <AuthOverlay banner={banner} initialMode={initialMode} />;
 }

@@ -59,12 +59,19 @@ interface FieldErrors {
   confirm?: string;
 }
 
-export default function AuthOverlay({ banner }: { banner?: string }) {
+export default function AuthOverlay({
+  banner,
+  initialMode = 'signin',
+}: {
+  banner?: string;
+  /** `?modo=registro` abre el alta; el resto conserva el login histórico. */
+  initialMode?: 'signin' | 'signup';
+}) {
   const router = useRouter();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const toast = useToast();
 
-  const [mode, setMode] = useState<Mode>('signin');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

@@ -14,6 +14,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import type { Plan } from '@/lib/permissions';
+import { PLAN_LABEL } from '@/lib/plans/presentation';
+import PlanBadge from '@/components/plans/plan-badge';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/toast';
 import { cn } from '@/lib/cn';
@@ -28,12 +30,6 @@ const NAV = [
   { href: '/enlaces', label: 'Mis enlaces', icon: Link2 },
   { href: '/perfil', label: 'Perfil', icon: UserRound },
 ] as const;
-
-const PLAN_LABEL: Record<Plan, string> = {
-  free: 'Plan Free',
-  pro: 'Plan PRO',
-  pro_grace: 'Pago pendiente',
-};
 
 export interface AppHeaderProps {
   baseName: string;
@@ -163,6 +159,16 @@ export default function AppHeader({
           </nav>
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
+            {plan && plan !== 'pro_grace' && (
+              <Link
+                href="/perfil#suscripcion"
+                aria-label={`Ver ${PLAN_LABEL[plan]}`}
+                className="hidden rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel-soft sm:inline-flex"
+              >
+                <PlanBadge plan={plan} compact />
+              </Link>
+            )}
+
             {plan === 'free' && onUnlockRequest && (
               <button
                 type="button"

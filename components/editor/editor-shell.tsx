@@ -36,6 +36,8 @@ import PaywallModal, { type PriceInfo } from '@/components/paywall/paywall-modal
 import QuoteModal from '@/components/quote/quote-modal';
 import { runFotoHdExport } from '@/components/quote/foto-hd';
 import PlanWatcher from '@/components/session/plan-watcher';
+import ProfileCompletionBanner from '@/components/profile/profile-completion-banner';
+import { FREE_LINKS_COPY } from '@/lib/plans/presentation';
 import ProductSelector from '@/components/studio/product-selector';
 import DimensionsCard from '@/components/studio/dimensions-card';
 import TorpedoDimensionsCard from '@/components/studio/torpedo-dimensions-card';
@@ -710,6 +712,8 @@ export default function EditorShell({
         wide
       />
 
+      <ProfileCompletionBanner userId={userId} brandName={profile.brandName} />
+
       {projectUnavailable && (
         <div className="mx-auto mt-4 w-full max-w-[1440px] px-3 sm:px-5">
           <p
@@ -1200,7 +1204,7 @@ export default function EditorShell({
 
             <p className="text-[11px] leading-relaxed text-muted-soft">
               {profile.plan === 'free'
-                ? 'Las descargas y los enlaces para clientes están disponibles en Plan PRO.'
+                ? `En Free podés compartir ${FREE_LINKS_COPY}; las descargas HD y el logo en outputs son PRO.`
                 : 'La ficha y el enlace quedan guardados en Mis enlaces.'}
             </p>
           </section>

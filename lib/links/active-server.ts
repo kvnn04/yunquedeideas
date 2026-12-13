@@ -38,7 +38,7 @@ function ms(value: string | null | undefined): number | null {
 /**
  * Cuenta los links activos del usuario. `limit` solo acota la lectura: si hay
  * más filas que el tope, ya alcanza para bloquear la publicación. El tope se
- * resuelve con el plan vigente (FREE 2 / PRO 15).
+ * resuelve con el plan vigente (FREE 2 / PRO 10).
  */
 export async function countActiveLinks(
   service: SupabaseClient,

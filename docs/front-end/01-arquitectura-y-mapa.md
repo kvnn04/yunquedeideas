@@ -1,7 +1,7 @@
 # Arquitectura y mapa del front-end
 
 **Proyecto:** YunqueDeIdeas — Simulador de mates<br>
-**Estado del código:** `main` @ `f8435ba` (04-dic-2026) · **Auditoría:** 05-dic-2026  
+**Estado del código:** `main` (13-dic-2026) · **Auditoría:** 05-dic-2026 · **Actualización:** 13-dic-2026 (Home pública, planes y aviso de perfil)  
 **Alcance:** superficie visible del producto (pantallas, componentes, navegación, estados y funcionalidades). No documenta la lógica interna de pagos, base de datos ni 3D más allá de lo necesario para entender la UI.
 
 ---
@@ -10,10 +10,11 @@
 
 La aplicación es un SaaS para talleres de grabado láser. El taller configura un producto en 3D, carga un diseño, lo exporta en alta calidad y lo comparte con su cliente mediante un enlace público. El cliente final abre ese enlace, ve la propuesta y puede aprobarla o rechazarla con una observación.
 
-La superficie se divide en cinco experiencias:
+La superficie se divide en seis experiencias:
 
 | Experiencia | Ruta | Usuario | Estado |
 | --- | --- | --- | --- |
+| Home | `/` | Visitante | Pública |
 | Acceso | `/auth` | Visitante / taller | Pública |
 | Editor | `/editor` | Taller con sesión | Protegida |
 | Mis enlaces | `/enlaces` | Taller con sesión | Protegida |
@@ -58,8 +59,8 @@ No hay fuentes web cargadas: `--font-sans` apunta a `Inter` y `--font-display` a
 
 | URL | Archivo | Acceso | Función |
 | --- | --- | --- | --- |
-| `/` | `app/page.tsx` | Pública | Redirige a `/editor`. Sin sesión, el middleware termina llevando a `/auth`. |
-| `/auth` | `app/auth/page.tsx` | Pública | Login, registro, recuperación y confirmación. Con sesión redirige a `/editor`. |
+| `/` | `app/page.tsx` | Pública | Home de presentación: estudio 3D, fichas técnicas y propuestas interactivas. CTAs a registro/login; con sesión redirige a `/editor`. |
+| `/auth` | `app/auth/page.tsx` | Pública | Login, registro, recuperación y confirmación. Acepta `?modo=registro|login` para abrir el modo inicial. Con sesión redirige a `/editor`. |
 | `/auth/callback` | `app/auth/callback/route.ts` | Pública | Intercambia el código PKCE o verifica `token_hash` (confirmación cross-device / recuperación) y redirige a `/editor`, `/auth/restablecer` o `/auth?error=…`. |
 | `/editor` | `app/(editor)/editor/page.tsx` | Protegida | Experiencia principal de diseño 3D, guardado, exportación y publicación. |
 | `/enlaces` | `app/enlaces/page.tsx` | Protegida | Listado, filtros, versiones, respuestas y acciones sobre enlaces. |
@@ -83,7 +84,8 @@ El middleware (`lib/supabase/middleware.ts`) aplica este orden:
 1. **Variables de entorno faltantes:** todo redirige a `/setup`, salvo `/setup`.
 2. **Sin sesión en ruta protegida:** `/editor`, `/perfil` y `/enlaces` redirigen a `/auth`.
 3. **Con sesión en `/auth`:** redirige a `/editor`.
-4. `/v/[slug]/hecho-para-vos/[linkId]` (y la redirección legacy `/v/[slug]`) y las páginas legales son públicas de forma deliberada.
+4. `/` es pública: el visitante ve la Home; si la página detecta sesión, redirige a `/editor`.
+5. `/v/[slug]/hecho-para-vos/[linkId]` (y la redirección legacy `/v/[slug]`) y las páginas legales son públicas de forma deliberada.
 
 ### 3.3 Parámetros del editor
 
@@ -135,7 +137,7 @@ El middleware (`lib/supabase/middleware.ts`) aplica este orden:
 | Marca | Logo o iniciales + nombre del taller | Logo + nombre |
 | Destinos | Tabs Editor / Mis enlaces / Perfil | Barra inferior fija con tres destinos |
 | Cuenta | Avatar con menú: plan, Perfil, Mis enlaces, Cerrar sesión | Avatar compacto |
-| Plan | Chip demo + “Pasar a PRO”, o aviso de gracia | Igual, adaptado |
+| Plan | Chip Free/PRO + “Pasar a PRO”, o aviso de gracia | Chip oculto; el menú de cuenta conserva el plan completo |
 | Comportamiento | Sticky, fondo con blur y borde inferior | Sticky arriba + barra inferior |
 
 Estados de navegación: activo dorado con `aria-current="page"`, hover sobre superficie elevada, foco con anillo dorado, deshabilitado con opacidad.
@@ -148,6 +150,7 @@ Estados de navegación: activo dorado con `aria-current="page"`, hover sobre sup
 
 | Superficie | Header |
 | --- | --- |
+| Home | Header público con marca, “Cómo funciona”, “Planes”, “Comenzar” e “Iniciar sesión”. |
 | Auth | Sin header de app. La marca aparece en el panel de valor y en el formulario mobile. |
 | Visor cliente | Header propio de propuesta: marca del taller + “Vista previa oficial”. Sin navegación de app. |
 | Legales | Header simple con marca y “Volver al simulador”; footer legal destacado. |
@@ -157,24 +160,25 @@ Estados de navegación: activo dorado con `aria-current="page"`, hover sobre sup
 
 ## 5. Planes y permisos
 
-Planes: `free` (Plan demo), `pro` y `pro_grace` (gracia de 5 días).
+Planes: `free` (Plan Free), `pro` y `pro_grace` (gracia de 5 días).
 
-| Capacidad | Free | PRO / gracia |
+| Capacidad | Plan Free | Plan PRO / gracia |
 | --- | --- | --- |
-| Editar producto del catálogo | Sí | Sí |
+| Editar producto del catálogo actual | Sí | Sí |
 | Colores de cuerpo y virola | Sí | Sí |
 | Medidas, guías y auto-giro | Sí | Sí |
 | Escala, rotación y espejo del diseño | Sí | Sí |
 | Cargar / reemplazar diseño | Sí | Sí |
 | Guardar proyecto | Sí | Sí |
 | Ver ficha técnica | Sí | Sí |
+| Generar enlaces comerciales | Sí, con topes server-side: 2 activos y 10 por mes calendario (AR) | Sí, hasta 10 activos y 80 por mes calendario (AR) |
+| Vigencia del enlace público | 48 h | 48 h |
 | Exportar Foto HD / Ficha PNG / PDF | No | Sí |
-| Generar enlaces comerciales | No | Sí |
 | Render sin marca de agua | No | Sí |
 | Logo del taller en outputs | No | Sí |
-| Productos PRO del catálogo | No | Sí |
+| Productos exclusivos PRO | No disponibles hoy | Capacidad `product.pro.catalog` sin uso |
 
-Todos los productos actuales del catálogo tienen `pro: false`: hoy no hay productos exclusivos de PRO. La capacidad `product.pro.catalog` existe en la matriz pero no se usa en el catálogo vigente.
+Todos los productos actuales del catálogo tienen `pro: false`: hoy no hay productos exclusivos de PRO. La capacidad `product.pro.catalog` existe en la matriz pero no se usa en el catálogo vigente. El logo del taller sí se ve en el editor en ambos planes; solo se emite en outputs con PRO.
 
 La UI decora con candados y abre el paywall; el permiso real se revalida en el servidor.
 
@@ -182,7 +186,7 @@ La UI decora con candados y abre el paywall; el permiso real se revalida en el s
 
 ## 6. Catálogo vigente
 
-`lib/catalog.ts` — `CATALOG_VERSION = 11`. Trece productos, todos disponibles en Plan demo.
+`lib/catalog.ts` — `CATALOG_VERSION = 11`. Trece productos, todos disponibles en Plan Free.
 
 | Categoría | Producto | ID | Familia | Secciones específicas |
 | --- | --- | --- | --- | --- |
@@ -226,7 +230,7 @@ Cada publicación congela un payload inmutable y un snapshot del diseño. Las ve
 
 ### 7.3 Suscripción
 
-El perfil lee el ciclo local y sincroniza con Mercado Pago con TTL: 60 s si el ciclo no está activo y 6 h si está activo. “Verifico de nuevo” tiene un cooldown de 20 s. Los estados visibles son Plan demo, PRO activo, gracia, cancelación programada, vencido y revocado por reembolso o contracargo.
+El perfil lee el ciclo local y sincroniza con Mercado Pago con TTL: 60 s si el ciclo no está activo y 6 h si está activo. “Verifico de nuevo” tiene un cooldown de 20 s. Los estados visibles son Plan Free, PRO activo, gracia, cancelación programada, vencido y revocado por reembolso o contracargo.
 
 ---
 
@@ -234,7 +238,7 @@ El perfil lee el ciclo local y sincroniza con Mercado Pago con TTL: 60 s si el c
 
 ```text
 app/
-  page.tsx                     redirección raíz
+  page.tsx                     Home pública (sesión activa ⇒ /editor)
   layout.tsx                   metadata global y body
   globals.css                  tokens, superficies, foco, scrollbar, print
   auth/                        acceso y callback
@@ -247,7 +251,9 @@ app/
   api/                         endpoints consumidos por la UI
 
 components/
+  home/                        comparativa pública de planes
   layout/                      header compartido
+  plans/                       chip de plan reutilizable
   editor/                      shell, top bar, índice de secciones
   studio/                      tarjetas y controles del editor
   thermo/ imperial/ box/       escenas por familia
@@ -266,6 +272,8 @@ lib/
   projects/                    persistencia y autosave
   links/                       estados, payload y respuestas
   quote/                       snapshot y textos de ficha
+  plans/presentation.ts        copy y límites visibles de planes
+  pricing/read.ts              lectura server-side de pricing_config
   permissions.ts               matriz de planes
   catalog.ts                   catálogo de productos
   ui/use-dialog-focus.ts       foco y teclado en modales

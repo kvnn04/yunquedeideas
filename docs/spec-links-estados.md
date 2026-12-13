@@ -56,7 +56,7 @@ Además:
 
 - Internals del visor 3D y del compositor de grabado.
 - Diseño visual de la Ficha Técnica y del PDF.
-- Facturación, Mercado Pago, planes y paywall (solo se documenta el efecto `FREE ⇒ 402`).
+- Facturación, Mercado Pago, planes y paywall (solo se documenta el efecto del cupo FREE sobre el publish).
 - Plantillas de email y entrega real de Resend.
 - Autenticación, RLS y grants (se documenta el efecto observable).
 
@@ -279,7 +279,7 @@ Notas:
 - **Abrir proyecto** sobrevive al borrado del link: si el proyecto conserva `state` y `backup_until` futuro, «Mis enlaces» muestra la sección **“Proyectos editables sin enlace activo”** con el botón **“Abrir proyecto en el editor”**.
 - **Editar título** sigue disponible incluso con el proyecto archivado: el título es parte del registro histórico.
 - **Ficha Técnica** solo se exporta desde el editor. Con el proyecto archivado no se carga su estado en el editor, así que no hay ficha de ese proyecto.
-- **Publicar nueva versión** requiere plan PRO o `pro_grace`, proyecto con `state`, y menos de 15 links activos. En un proyecto archivado, un `POST /api/links` directo con su `projectId` responde `409 PROJECT_ARCHIVED`; desde el editor no hay `projectId` cargado para publicar sobre él.
+- **Publicar nueva versión** requiere sesión, proyecto con `state` y cupo disponible: FREE (2 activos / 10 por mes) o PRO/`pro_grace` (10 activos / 80 por mes). En un proyecto archivado, un `POST /api/links` directo con su `projectId` responde `409 PROJECT_ARCHIVED`; desde el editor no hay `projectId` cargado para publicar sobre él.
 - **Eliminar** siempre está disponible; no requiere que el link esté vivo.
 
 ### 6.2 Acciones del cliente
@@ -398,11 +398,12 @@ Si el link ya venció, el segundo mensaje dice “El enlace público ya venció.
 
 ### 8.1 Publicación
 
-- Requiere sesión y plan **PRO** o **pro_grace**. FREE ⇒ `402 PAYWALL_REQUIRED` con `capability: links.generate`.
+- Requiere sesión. FREE publica con topes; al agotar su cupo ⇒ `402 PAYWALL_REQUIRED` con `capability: links.generate`. PRO/`pro_grace` publica con sus topes y nunca recibe Paywall.
 - Valida `projectId` UUID y **exactamente una variante** (A/B/C desactivadas para links nuevos).
 - Valida ownership del proyecto; proyecto ajeno/inexistente ⇒ `404 PROJECT_NOT_FOUND`.
 - Proyecto archivado (`state` nulo) ⇒ `409 PROJECT_ARCHIVED`.
-- Tope PRO: **15 links activos**. Si el conteo falla ⇒ `503 LINKS_UNAVAILABLE` (fail-closed). Si `count >= 15` ⇒ `409 ACTIVE_LINKS_LIMIT`.
+- Tope activo: **2 en FREE · 10 en PRO/pro_grace**. Si el conteo falla ⇒ `503 LINKS_UNAVAILABLE` (fail-closed). Si `count >= limit` ⇒ `409 ACTIVE_LINKS_LIMIT`.
+- Cupo mensual: **10 en FREE · 80 en PRO/pro_grace**. FREE al límite ⇒ `402 PAYWALL_REQUIRED` (`code: FREE_MONTHLY_LINKS_LIMIT`); PRO al límite ⇒ `409 PRO_MONTHLY_LINKS_LIMIT` sin Paywall. La reserva es atómica y borrar un link no devuelve cupo mensual.
 - Genera `linkId` de 6 chars con reintentos de colisión; si se agota ⇒ `503 LINK_ID_EXHAUSTED`.
 - Versión = `max(version) + 1` del proyecto.
 - Título propio de la versión: el modal lo pide/confirma (máximo 80). Si no llega, el server usa el título del proyecto (v1) o «título · vN» (v2+). Editarlo después no toca `projects.title`.
@@ -415,8 +416,9 @@ El **payload** es inmutable: no hay update del contenido de una versión publica
 ### 8.2 Modal de enlaces
 
 - Pide el **nombre de esta propuesta** (prefill: título del proyecto para v1; «título · vN» para v2+). Se puede editar después en «Mis enlaces».
-- Muestra `Links activos esperando respuesta: X/15`.
-- Si `X >= 15`, bloquea “Publicar versión nueva” y explica: esperar respuesta, eliminar un enlace o dejar vencer uno.
+- Muestra `Links activos esperando respuesta: X/2` (FREE) o `X/10` (PRO) y, debajo, `X/10` o `X/80` usados en el mes calendario.
+- Si `X >=` el tope activo, bloquea “Publicar versión nueva” y explica: esperar respuesta, eliminar un enlace o dejar vencer uno.
+- Si se agota el cupo mensual PRO, bloquea el publish con un aviso de renovación el 1° del mes siguiente, sin abrir Paywall.
 - Si el publish devuelve `PROJECT_ARCHIVED` (el proyecto se archivó mientras el editor estaba abierto), muestra el blocker “El respaldo editable de este proyecto ya se limpió…” y no publica.
 - Lista hasta **100 versiones** del proyecto, la más nueva primero.
 - Cada versión muestra su **nombre propio**, badge, `vence … (tiempo)`, aprobaciones legacy y, si existe, observación/decisión.
@@ -562,7 +564,7 @@ La observación **no renueva** la vigencia del link.
 | Caso | Status | Body |
 | :--- | :---: | :--- |
 | Sin sesión | 401 | `{ error: 'AUTH_REQUIRED' }` |
-| FREE | 402 | `{ error: 'PAYWALL_REQUIRED', capability: 'links.generate' }` |
+| FREE con cupo agotado | 402 | `{ error: 'PAYWALL_REQUIRED', code: 'FREE_MONTHLY_LINKS_LIMIT', capability: 'links.generate', monthKey, monthlyUsed, monthlyLimit }` |
 | `projectId` inválido | 400 | `{ error: 'BAD_REQUEST', reason: 'project_id' }` |
 | Variantes ≠ 1 | 400 | `{ error: 'BAD_REQUEST', reason: 'variants', detail: 'single_variant' }` |
 | `variantId` inválido | 400 | `{ error: 'BAD_REQUEST', reason: 'variant_id' }` |
@@ -572,11 +574,12 @@ La observación **no renueva** la vigencia del link.
 | Proyecto ajeno/inexistente | 404 | `{ error: 'PROJECT_NOT_FOUND' }` |
 | Proyecto archivado | 409 | `{ error: 'PROJECT_ARCHIVED' }` |
 | Error contando activos | 503 | `{ error: 'LINKS_UNAVAILABLE' }` |
-| 15 activos | 409 | `{ error: 'ACTIVE_LINKS_LIMIT', limit: 15, activeCount: 15 }` |
+| Tope activo alcanzado | 409 | `{ error: 'ACTIVE_LINKS_LIMIT', limit: 2 \| 10, activeCount }` |
+| Cupo mensual PRO agotado | 409 | `{ error: 'PRO_MONTHLY_LINKS_LIMIT', monthKey, monthlyUsed: 80, monthlyLimit: 80 }` |
 | Falla la subida de textura | 503 | `{ error: 'STORAGE_UNAVAILABLE' }` |
 | Se agotan los `linkId` disponibles | 503 | `{ error: 'LINK_ID_EXHAUSTED' }` |
 | Falla el insert del link | 503 | `{ error: 'LINK_UNAVAILABLE' }` |
-| Éxito | 200 | `{ ok, linkId, version, expiresAt, url, message, whatsappHref, activeCount, activeLimit }` |
+| Éxito | 200 | `{ ok, linkId, version, expiresAt, url, message, whatsappHref, activeCount, activeLimit, monthlyUsage }` |
 
 ### 10.2 `GET /api/links?projectId=…` — versiones del proyecto
 
@@ -592,7 +595,7 @@ La observación **no renueva** la vigencia del link.
 
 Un proyecto archivado **sí** lista sus versiones: el modal conserva el historial. `activeCount` es `null` si el conteo falla; no bloquea el GET.
 
-Devuelve `activeCount` (o `null` si no se pudo contar), `activeLimit: 15` y `versions[]` con:
+Devuelve `activeCount` (o `null` si no se pudo contar), `activeLimit: 2 | 10`, `monthlyUsage: { monthKey, monthlyUsed, monthlyLimit } | null` y `versions[]` con:
 
 `linkId`, `version`, `createdAt`, `expiresAt`, `approvalsCount`, `lastApprovedVariant`, `lastApprovedAt`, `decision`, `decisionVariantId`, `decidedAt`, `decisionChannel`, `decisionEmailSentAt`, `decisionEmailError`, `observation`, `observedAt`, `observationChannel`, `observationEmailSentAt`, `observationEmailError`.
 
@@ -769,8 +772,9 @@ Casos de fecha inválida:
 | **Más de 200 proyectos para limpiar** | La limpieza procesa hasta 200 por pasada, sin orden explícito; el resto se atiende en visitas siguientes a medida que los seleccionados se archivan. |
 | **Título de proyecto archivado** | Se puede editar: es parte del registro histórico; la API no toca `state` ni links. |
 | **Publicar en proyecto archivado** | Un `POST /api/links` directo con su `projectId` responde `409 PROJECT_ARCHIVED`. El editor abre el proyecto archivado en blanco con el aviso, sin cargar su estado ni ofrecer publicar sobre él. |
-| **Publicar en FREE** | `402 PAYWALL_REQUIRED`; el server decide, no el cliente. |
-| **Publicar en 15/15** | `409 ACTIVE_LINKS_LIMIT`; el modal deshabilita el botón antes de intentar. |
+| **Publicar en FREE** | Dentro del cupo (2 activos / 10 por mes) publica; al agotarlo, `402 PAYWALL_REQUIRED`. El server decide, no el cliente. |
+| **Publicar en el tope activo** | `409 ACTIVE_LINKS_LIMIT` (2/2 FREE · 10/10 PRO); el modal deshabilita el botón antes de intentar. |
+| **Publicar en PRO con 80/80 del mes** | `409 PRO_MONTHLY_LINKS_LIMIT` con aviso de renovación; no abre Paywall. |
 | **Link con ID en mayúsculas o URL pegada** | Se canonicaliza a minúsculas y se acepta si quedan 6 chars `[a-z0-9]`. |
 | **Proyecto ajeno** | 404, sin revelar existencia. |
 
@@ -860,7 +864,7 @@ npm.cmd run build
 
 1. ¿El aviso de vencimiento debe decir la vigencia real del link (48 h vs. 30 días legacy) en vez del texto fijo de 48 h?
 2. ¿El botón Copiar del modal del editor debe bloquearse para links vencidos, igual que en «Mis enlaces»?
-3. ¿El tope de 15 activos debe ignorar links de proyectos archivados?
+3. ¿El tope de 10 activos (PRO) / 2 (FREE) debe ignorar links de proyectos archivados?
 4. ¿Hace falta un rate limit para decisión/observación públicas?
 5. ¿La ficha técnica debería poder descargarse desde «Mis enlaces» para proyectos archivados?
 6. ¿Los links legacy de 30 días deberían conservar el respaldo hasta su vencimiento, en vez del tope de 15 días?

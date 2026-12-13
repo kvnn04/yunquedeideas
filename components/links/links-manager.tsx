@@ -30,10 +30,9 @@ import {
 import { publicLinkPath } from '@/lib/links/path';
 import { formatLinkDate } from '@/lib/links/responses';
 import {
-  FREE_MONTHLY_LINKS_LIMIT,
   activeLinksLimitFor,
   backupRemainingLabel,
-  type FreeLinkUsage,
+  type MonthlyLinkUsage,
 } from '@/lib/links/retention';
 import { LINK_TITLE_MAX, normalizeLinkTitle } from '@/lib/links/title';
 import {
@@ -88,7 +87,7 @@ export default function LinksManager({
   plan,
   workshopSlug,
   userId,
-  freeUsage = null,
+  monthlyUsage = null,
   editableProjects = [],
 }: {
   rows: LinkManagementRow[];
@@ -102,8 +101,8 @@ export default function LinksManager({
   workshopSlug: string;
   /** Cuenta logueada: Realtime de `users` refresca el plan/cupo al instante. */
   userId: string;
-  /** Uso mensual FREE (null en PRO): contador persistente de la cuenta. */
-  freeUsage?: FreeLinkUsage | null;
+  /** Uso mensual del plan vigente (FREE 10 / PRO 80), persistente por cuenta. */
+  monthlyUsage?: MonthlyLinkUsage | null;
   /** Proyectos editables cuyo link ya se borró (solo queda el editor). */
   editableProjects?: Array<{ projectId: string; title: string; backupUntil: string }>;
 }) {
@@ -126,7 +125,7 @@ export default function LinksManager({
   );
   const activeLimit = activeLinksLimitFor(plan);
   const monthlyLimitReached =
-    freeUsage !== null && freeUsage.monthlyUsed >= freeUsage.monthlyLimit;
+    monthlyUsage !== null && monthlyUsage.monthlyUsed >= monthlyUsage.monthlyLimit;
 
   const counts = useMemo(() => {
     const base: Record<LinkManagementFilter, number> = {
@@ -279,7 +278,7 @@ export default function LinksManager({
         <Stat label="Con observación" value={counts.observacion} />
       </div>
 
-      {freeUsage && (
+      {monthlyUsage && (
         <p className="rounded-xl border border-line bg-panel px-3.5 py-2.5 text-sm leading-relaxed text-muted-strong">
           <span className="font-semibold tabular-nums text-foreground/90">
             {activeTotal}/{activeLimit} activos
@@ -292,12 +291,13 @@ export default function LinksManager({
                 : 'font-semibold tabular-nums text-foreground/90'
             }
           >
-            {freeUsage.monthlyUsed}/{FREE_MONTHLY_LINKS_LIMIT} usados este mes
+            {monthlyUsage.monthlyUsed}/{monthlyUsage.monthlyLimit} usados este mes
           </span>
           {monthlyLimitReached && (
             <span className="text-warning">
               {' '}
-              · cupo FREE agotado: se renueva el 1° del mes siguiente.
+              · cupo {plan === 'free' ? 'FREE' : 'PRO'} agotado: se renueva el 1° del mes
+              siguiente.
             </span>
           )}
         </p>

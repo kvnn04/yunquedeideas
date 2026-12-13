@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACTIVE_LINKS_LIMIT,
   BACKUP_APPROVED_DAYS,
   BACKUP_EXPIRED_DAYS,
   BACKUP_MAX_DAYS,
   BACKUP_REJECTED_DAYS,
   FREE_ACTIVE_LINKS_LIMIT,
   FREE_MONTHLY_LINKS_LIMIT,
+  PRO_ACTIVE_LINKS_LIMIT,
+  PRO_MONTHLY_LINKS_LIMIT,
   activeLinksLimitFor,
   backupRemainingLabel,
   freeLinkUsageFromRow,
   linkBackupDeadlineMs,
   linkIsActive,
   linkOutcome,
+  linkQuotaTierFor,
+  monthlyLinkUsageFromRow,
+  monthlyLinksLimitFor,
   monthKeyArgentina,
   projectBackupDeadlineMs,
   type LinkRetentionInput,
@@ -40,14 +44,26 @@ function input(overrides: Partial<LinkRetentionInput> = {}): LinkRetentionInput 
 }
 
 describe('topes de links activos por plan', () => {
-  it('PRO conserva 15; FREE tiene 2 activos y 10 por mes', () => {
-    expect(ACTIVE_LINKS_LIMIT).toBe(15);
+  it('PRO tiene 10 activos y 80 por mes; FREE conserva 2 y 10', () => {
+    expect(PRO_ACTIVE_LINKS_LIMIT).toBe(10);
+    expect(PRO_MONTHLY_LINKS_LIMIT).toBe(80);
     expect(FREE_ACTIVE_LINKS_LIMIT).toBe(2);
     expect(FREE_MONTHLY_LINKS_LIMIT).toBe(10);
+
     expect(activeLinksLimitFor('free')).toBe(2);
-    expect(activeLinksLimitFor('pro')).toBe(15);
-    expect(activeLinksLimitFor('pro_grace')).toBe(15);
-    expect(activeLinksLimitFor(null)).toBe(15);
+    expect(activeLinksLimitFor('pro')).toBe(10);
+    expect(activeLinksLimitFor('pro_grace')).toBe(10);
+    expect(activeLinksLimitFor(null)).toBe(10);
+
+    expect(monthlyLinksLimitFor('free')).toBe(10);
+    expect(monthlyLinksLimitFor('pro')).toBe(80);
+    expect(monthlyLinksLimitFor('pro_grace')).toBe(80);
+    expect(monthlyLinksLimitFor(null)).toBe(80);
+
+    expect(linkQuotaTierFor('free')).toBe('free');
+    expect(linkQuotaTierFor('pro')).toBe('pro');
+    expect(linkQuotaTierFor('pro_grace')).toBe('pro');
+    expect(linkQuotaTierFor(null)).toBe('pro');
   });
 
   it('linkOutcome: decisión nueva > aprobación legacy > pendiente', () => {
@@ -197,5 +213,26 @@ describe('cupo mensual FREE (America/Argentina/Buenos_Aires)', () => {
         now,
       ).monthlyUsed,
     ).toBe(0);
+  });
+});
+
+describe('cupo mensual genérico de planes pagados', () => {
+  it('normaliza la fila del mes y reinicia al cambiar de mes', () => {
+    const now = new Date('2026-12-10T12:00:00Z');
+    expect(
+      monthlyLinkUsageFromRow({ month_key: '2026-12', count: 3 }, 80, now),
+    ).toEqual({ monthKey: '2026-12', monthlyUsed: 3, monthlyLimit: 80 });
+    expect(
+      monthlyLinkUsageFromRow({ month_key: '2026-11', count: 79 }, 80, now).monthlyUsed,
+    ).toBe(0);
+    expect(monthlyLinkUsageFromRow(null, 80, now).monthlyUsed).toBe(0);
+    // Valores inválidos/negativos se normalizan a 0 (nunca cupo negativo).
+    expect(
+      monthlyLinkUsageFromRow({ month_key: '2026-12', count: -4 }, 80, now).monthlyUsed,
+    ).toBe(0);
+    // PostgREST puede devolver strings numéricos.
+    expect(
+      monthlyLinkUsageFromRow({ month_key: '2026-12', count: '7' }, 80, now).monthlyUsed,
+    ).toBe(7);
   });
 });

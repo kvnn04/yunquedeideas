@@ -81,7 +81,7 @@ Los hallazgos que más se repiten entre pantallas:
 5. **Los tiempos no siempre se reevalúan.** “Mis enlaces” recibe un `nowMs` fijo del servidor y no lo actualiza; el visor refresca la franja de vigencia cada 60 s, pero no bloquea la decisión al vencer hasta que el cliente intenta una acción.
 6. **La accesibilidad tiene brechas concretas.** El visor vigente no tiene `<h1>`, el canvas 3D no es operable por teclado, el auto-giro ignora `prefers-reduced-motion` y varias acciones táctiles miden 24–36 px.
 7. **El móvil está resuelto con `vh`, no con `dvh`.** El visor usa `h-screen` y `max-h-[38vh]`; el paywall no tiene scroll interno y puede dejar el CTA fuera de pantalla.
-8. **Hay promesas de copy que no se sostienen.** El paywall dice “Enlaces ilimitados” pero el sistema limita a 15 activos; Términos y Privacidad muestran una nota “antes del go-live”; el arrepentimiento obliga a declarar que se está dentro de los 10 días aunque la solicitud fuera de plazo se acepte; y la eliminación de cuenta promete restauración aunque proyectos y diseños se borran de inmediato.
+8. **Quedan promesas de copy que no se sostienen.** Términos y Privacidad muestran una nota “antes del go-live”; el arrepentimiento obliga a declarar que se está dentro de los 10 días aunque la solicitud fuera de plazo se acepte; y la eliminación de cuenta promete restauración aunque proyectos y diseños se borran de inmediato. Los topes de enlaces ya se declaran con sus números reales (2/10 en FREE, 10/80 en PRO).
 9. **Falta infraestructura de estados.** `/enlaces` no tiene `loading.tsx` ni `error.tsx`; el error de OAuth no se muestra; el error de contraseña corta solo pinta un borde; copiar en la lista de versiones no da feedback.
 10. **La escena 3D no tiene apoyo de piso.** El suelo es un círculo invisible sin sombra de contacto; el producto puede “flotar” sobre el fondo.
 
@@ -112,7 +112,7 @@ El desarrollo completo, con evidencia y referencias, está en `08-hallazgos-tran
 ## 6. Cómo mantenerlo
 
 - Actualizar el documento de la vista cuando cambie su UI, su copy o sus estados.
-- Mantener las referencias a archivos y las cifras (48 h, 15 activos, 300 caracteres del comentario, 280 de la ficha) en un solo lugar por documento.
+- Mantener las referencias a archivos y las cifras (48 h, 2/10 en FREE y 10/80 en PRO, 300 caracteres del comentario, 280 de la ficha) en un solo lugar por documento.
 - Si se agrega una ruta o un modal, actualizar el mapa de `01` y el índice de este README.
 - Los hallazgos son descriptivos: si se corrige uno, moverlo a “resuelto” o eliminarlo, no dejarlo como deuda eterna.
 

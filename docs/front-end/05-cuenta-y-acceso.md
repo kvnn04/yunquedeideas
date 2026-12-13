@@ -1,8 +1,8 @@
 # Cuenta, acceso y perfil
 
-**Rutas:** `/auth`, `/auth/callback`, `/perfil`  
-**Componentes:** `components/auth/auth-overlay.tsx`, `components/layout/app-header.tsx`, `components/profile/*`, `components/paywall/paywall-modal.tsx`, `components/session/plan-watcher.tsx`  
-**Estado del código:** `main` @ `f8435ba` (04-dic-2026) · **Auditoría:** 05-dic-2026
+**Rutas:** `/`, `/auth`, `/auth/callback`, `/perfil`  
+**Componentes:** `components/home/*`, `components/plans/*`, `components/auth/auth-overlay.tsx`, `components/layout/app-header.tsx`, `components/profile/*`, `components/paywall/paywall-modal.tsx`, `components/session/plan-watcher.tsx`  
+**Estado del código:** `main` (13-dic-2026) · **Auditoría:** 05-dic-2026 · **Actualización:** 13-dic-2026
 
 ---
 
@@ -10,8 +10,9 @@
 
 ### 1.1 Entrada y guardas
 
+- `/` es la Home pública: presenta el estudio 3D, las fichas técnicas y las propuestas interactivas. Los CTAs llevan a `/auth?modo=registro` y `/auth?modo=login`; si la página detecta sesión, redirige a `/editor`.
 - `app/auth/page.tsx` valida la sesión en el servidor; si ya hay usuario, redirige a `/editor`.
-- Acepta `?cuenta=eliminada` y `?cuenta=inhabilitada` y muestra un banner neutro.
+- Acepta `?cuenta=eliminada`, `?cuenta=inhabilitada` y `?modo=registro|login`. El modo inicial por defecto sigue siendo login.
 - El middleware refuerza: visitante en `/editor`, `/perfil` o `/enlaces` → `/auth`; usuario logueado en `/auth` → `/editor`.
 - El callback PKCE (`/auth/callback`) intercambia el código y redirige a `/editor`; si falla, vuelve a `/auth?error=oauth`. También acepta `token_hash` + `type` para confirmar email o recuperar contraseña desde cualquier dispositivo. Los errores de confirmación vuelven como `?error=verificacion` y los de recuperación como `?error=recuperacion`.
 
@@ -29,7 +30,7 @@ El formulario es el único foco de la derecha. No hay header de app.
 
 ### 1.3 Modos y métodos
 
-Tres modos: `signin`, `signup` y `recover`.
+Tres modos: `signin`, `signup` y `recover`. El query `?modo=registro` abre `signup`; `?modo=login` (o la ausencia de `modo`) abre `signin`.
 
 | Método | Campos | Comportamiento |
 | --- | --- | --- |
@@ -86,17 +87,17 @@ No hay magic link ni código OTP manual. La confirmación de email usa links `to
 | Marca | Logo firmado o iniciales + nombre del taller | Logo + nombre |
 | Destinos | Tabs Editor / Mis enlaces / Perfil, desde `md` | Barra inferior fija con tres tabs |
 | Cuenta | Avatar con menú | Avatar compacto |
-| Plan | Chip demo + “Pasar a PRO”, o aviso de gracia | Versión compacta |
+| Plan | Chip Free/PRO + “Pasar a PRO”, o aviso de gracia | Chip oculto; el menú muestra el plan completo |
 | Comportamiento | Sticky, `h-16`, blur y borde inferior | Sticky arriba + barra inferior con safe area |
 
 ### 2.2 Estados de plan
 
 | Plan | Qué muestra |
 | --- | --- |
-| Free | “Plan demo”; CTA “Pasar a PRO · precio” si recibe `onUnlockRequest` |
-| PRO | Sin chip ni CTA; menú con “Suscripción” |
+| Free | Chip “Free” + CTA “Pasar a PRO · precio” si recibe `onUnlockRequest`; el chip enlaza al resumen de plan |
+| PRO | Chip “PRO”; menú con “Suscripción” |
 | Gracia | Link ámbar “Actualizá tu pago · N días” a `/perfil#suscripcion` (oculto en `<sm`) |
-| Pago pendiente | Etiqueta “Pago pendiente” en el menú |
+| Pago pendiente | Etiqueta completa “Plan PRO · pago pendiente” en el menú |
 
 ### 2.3 Menú de cuenta
 
@@ -111,10 +112,19 @@ No muestra email ni opciones de seguridad.
 
 ### 2.4 Hallazgos
 
-- `/perfil` y `/enlaces` renderizan el header sin `priceText` ni `onUnlockRequest`: un usuario free no ve CTA PRO en esas pantallas.
+- `/perfil` renderiza el header sin `onUnlockRequest`, pero el resumen del plan dentro de la tarjeta de suscripción sí ofrece “Pasar a PRO · precio”. En `/enlaces`, el header solo muestra el chip de plan.
 - El menú `role="menu"` no implementa navegación con flechas ni `aria-controls`; el foco no se mueve al abrir.
 - No hay skip link.
 - El CTA del header repite hexadecimales del gradiente en lugar de usar tokens.
+
+### 2.5 Aviso de perfil incompleto (editor)
+
+`components/profile/profile-completion-banner.tsx` se muestra debajo del header de `/editor`, sin bloquear la edición.
+
+- Se dispara **solo** cuando `users.brand_name` está vacío. El WhatsApp es opcional: las notificaciones al taller van por email.
+- Copy: “Completá los datos de tu marca en Perfil para que tus enlaces y propuestas públicas aparezcan firmados con tu nombre.”
+- Botón “Completar perfil” → `/perfil`; cierre con `aria-label`.
+- El descarte se guarda en `localStorage` por usuario y dispositivo (`yunque:profile-banner-dismissed:v1:<userId>`). Si el nombre comercial se completa, el aviso desaparece aunque no se haya descartado.
 
 ---
 
@@ -197,10 +207,10 @@ El horario de atención sale de `LEGAL_ENTITY.hours`.
 
 ### 4.2 Contenido de la tarjeta
 
-- **Free / sin suscripción:** badge gris, bloque de verificación y mensaje “Activá PRO desde el editor”. No hay botón de checkout en Perfil.
-- **PRO activo:** precio congelado, próximo cobro, “Cancelar suscripción” y acceso al Portal de Mercado Pago.
+- **Free / sin suscripción:** badge “Sin suscripción”, resumen del Plan Free con sus límites (2 enlaces activos a la vez, 10 por mes calendario, 48 h, marca de agua), bloque de verificación y CTA “Pasar a PRO · precio”.
+- **PRO activo:** resumen con 10 enlaces activos a la vez y 80 por mes calendario, sin marca de agua, Foto HD/Ficha PNG/PDF y logo en outputs; además, precio congelado, próximo cobro, “Cancelar suscripción” y acceso al Portal de Mercado Pago.
 - **Gracia:** banner “Te quedan N días de gracia” con “Actualizar tarjeta en Mercado Pago”; el header muestra el aviso.
-- **Cierre programado:** banner con la fecha de vuelta a demo. El copy dice “podés reactivarlo cuando quieras desde acá”, pero no hay botón y el checkout rechaza suscripciones vivas.
+- **Cierre programado:** banner con la fecha de vuelta al Plan Free. El copy dice “podés reactivarlo cuando quieras desde acá”, pero no hay botón y el checkout rechaza suscripciones vivas.
 - **Revocada:** banner por contracargo, reembolso o cierre genérico. El acceso PRO queda cortado; proyectos y enlaces se conservan.
 - **Reembolso parcial:** banner ámbar; el plan sigue hasta fin de ciclo.
 - **Gracia vencida:** mensaje “La ventana de gracia ya venció”.
@@ -299,7 +309,8 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 ### 6.1 Cuándo se abre
 
 - CTA PRO del header del editor.
-- Acciones bloqueadas: “Descargar foto HD”, “Generar ficha técnica”, “Compartir con tu cliente”.
+- Acciones bloqueadas: “Descargar foto HD” y “Generar ficha técnica” al exportar.
+- “Compartir con tu cliente” abre el modal para ambos planes; si FREE supera los 2 enlaces activos o los 10 del mes, el 402 del servidor abre el paywall. PRO no abre paywall: al llegar a 10 activos u 80 del mes recibe un 409 con aviso de renovación.
 - La ficha se abre para ambos planes; el paywall aparece ante el 402 del servidor.
 - `?paywall=1` en el editor, usado por “Reactivar PRO” y preservado si el proyecto no está disponible.
 
@@ -307,7 +318,7 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 
 - Etiqueta “Plan PRO”.
 - Título display “Llevá las ventas de tu taller al siguiente nivel”.
-- Cuatro beneficios: “Sin marca de agua en tus renders”, “Enlaces ilimitados para WhatsApp”, “Fichas en HD (PNG / PDF)” y “Tu logo en la cabecera de la ficha”.
+- Cuatro beneficios: “Sin marca de agua en tus renders”, “Hasta 10 enlaces activos a la vez y 80 por mes calendario (Free: 2 activos / 10 por mes calendario)”, “Fichas en HD (PNG / PDF)” y “Tu logo en la cabecera de la ficha”.
 - Precio dinámico desde `/api/config/pricing`, mostrado como “$ / mes · ARS”.
 - CTA “Pagar con Mercado Pago”, deshabilitado sin precio o sin aceptación legal.
 - Checkbox legal explícito, nunca premarcado, con enlaces a Términos y Privacidad.
@@ -358,7 +369,7 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 2. Paywall puede cortarse en mobile por falta de scroll interno.
 3. DangerConfirm conserva el estado al cerrar y puede saltar la primera confirmación.
 4. “Cierre programado” promete reactivación desde la tarjeta, pero no hay CTA y el checkout bloquea suscripciones vivas.
-5. El usuario free no tiene CTA PRO en Perfil ni en Mis enlaces.
+5. El header de `/enlaces` no ofrece CTA PRO al usuario free; solo muestra el chip de plan.
 6. El error de OAuth no se muestra.
 7. El error de contraseña corta no se muestra.
 8. No hay sección “Cuenta y seguridad” para email, contraseña o reenvío de verificación.
@@ -370,7 +381,6 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 14. Colores hardcodeados en Button y CTA del header que duplican tokens.
 15. Card de suscripción con alta densidad de bordes, badges y microcopys.
 16. Formularios sin labels visibles/asociadas y CTA pequeños en acciones destructivas.
-17. El paywall promete “Enlaces ilimitados para WhatsApp”, pero el sistema limita a 15 enlaces activos a la vez.
 
 ---
 
@@ -378,6 +388,9 @@ En Perfil y Editor escucha `UPDATE` de `public.users` y hace `router.refresh()`.
 
 | Función | Archivo |
 | --- | --- |
+| Home pública | `app/page.tsx`, `components/home/plan-comparison.tsx` |
+| Presentación de planes | `lib/plans/presentation.ts`, `components/plans/plan-badge.tsx` |
+| Aviso de perfil incompleto | `components/profile/profile-completion-banner.tsx` |
 | Página de acceso | `app/auth/page.tsx` |
 | Formulario de acceso | `components/auth/auth-overlay.tsx` |
 | Callback | `app/auth/callback/route.ts` |
