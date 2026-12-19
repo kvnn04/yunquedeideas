@@ -183,104 +183,145 @@ export default async function HomePage() {
                       backgroundSize: '28px 28px',
                     }}
                   />
-                  <svg
-                    viewBox="0 0 420 450"
-                    role="img"
-                    aria-label="Ilustración técnica de un mate con líneas de medidas y una propuesta de diseño"
-                    className="relative mx-auto h-auto w-full max-w-[420px]"
-                  >
-                    <defs>
-                      <linearGradient id="home-gourd" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="var(--accent-soft)" stopOpacity=".55" />
-                        <stop offset="55%" stopColor="var(--accent)" stopOpacity=".18" />
-                        <stop offset="100%" stopColor="var(--surface)" stopOpacity=".7" />
-                      </linearGradient>
-                      <linearGradient id="home-shine" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--foreground)" stopOpacity=".22" />
-                        <stop offset="100%" stopColor="var(--foreground)" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
+                  <div className="relative flex min-h-[420px] flex-col px-5 pb-12 pt-12 sm:px-7">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-display text-4xl leading-none tracking-tight text-foreground sm:text-[2.75rem]">
+                          Imperial
+                        </p>
+                        <p className="mt-2 text-xs text-muted-strong">
+                          Cuerpo de cuero · virola de alpaca
+                        </p>
+                      </div>
+                      <span className="rounded border border-line bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-muted">
+                        1 / 1
+                      </span>
+                    </div>
 
-                    <ellipse cx="210" cy="256" rx="98" ry="130" fill="url(#home-gourd)" />
-                    <ellipse
-                      cx="210"
-                      cy="256"
-                      rx="98"
-                      ry="130"
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeOpacity=".5"
-                      strokeWidth="1.5"
-                    />
-                    <ellipse cx="210" cy="256" rx="72" ry="104" fill="url(#home-shine)" />
-                    <ellipse
-                      cx="210"
-                      cy="140"
-                      rx="58"
-                      ry="17"
-                      fill="#2B2927"
-                      stroke="var(--accent)"
-                      strokeWidth="2"
-                    />
-                    <ellipse
-                      cx="210"
-                      cy="140"
-                      rx="44"
-                      ry="11"
-                      fill="none"
-                      stroke="var(--accent-soft)"
-                      strokeOpacity=".65"
-                    />
+                    <div className="relative my-5 flex flex-1 items-center justify-center">
+                      <svg
+                        viewBox="0 0 360 180"
+                        role="img"
+                        aria-label="Esquema de medidas del mate Imperial: diámetro 90 milímetros, alto 130 milímetros y grabado láser"
+                        className="h-auto w-full max-w-[360px]"
+                      >
+                        <defs>
+                          <radialGradient id="home-dial" cx="50%" cy="42%" r="62%">
+                            <stop offset="0%" stopColor="var(--accent)" stopOpacity=".24" />
+                            <stop offset="70%" stopColor="var(--accent)" stopOpacity=".08" />
+                            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                          </radialGradient>
+                        </defs>
 
-                    <path
-                      d="M238 132 C 260 82, 304 62, 334 76"
-                      fill="none"
-                      stroke="var(--foreground)"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                    <ellipse
-                      cx="334"
-                      cy="76"
-                      rx="9"
-                      ry="5"
-                      fill="var(--foreground)"
-                      fillOpacity=".75"
-                      transform="rotate(18 334 76)"
-                    />
+                        <g stroke="var(--accent-soft)" strokeOpacity=".55" strokeWidth="1">
+                          <line x1="28" y1="20" x2="28" y2="160" />
+                          <line x1="22" y1="20" x2="34" y2="20" />
+                          <line x1="22" y1="160" x2="34" y2="160" />
+                        </g>
+                        <text
+                          x="15"
+                          y="90"
+                          textAnchor="middle"
+                          fill="var(--muted-strong)"
+                          fontFamily="var(--font-sans)"
+                          fontSize="9"
+                          letterSpacing="1"
+                          transform="rotate(-90 15 90)"
+                        >
+                          ALTO 130 mm
+                        </text>
 
-                    <g stroke="var(--accent)" strokeOpacity=".85" fill="none">
-                      <path d="M165 260 Q210 225 255 260 Q210 295 165 260Z" strokeWidth="1.5" />
-                      <path d="M178 260 Q210 238 242 260 Q210 282 178 260Z" strokeWidth="1" />
-                      <path d="M196 260 L210 240 L224 260 L210 280Z" strokeWidth="1" />
-                    </g>
+                        <g transform="translate(186 90)">
+                          <circle r="72" fill="url(#home-dial)" />
+                          {Array.from({ length: 48 }, (_, i) => (
+                            <line
+                              key={i}
+                              x1="0"
+                              y1="-80"
+                              x2="0"
+                              y2={i % 4 === 0 ? '-72' : '-76'}
+                              transform={`rotate(${i * 7.5})`}
+                              stroke="var(--accent-soft)"
+                              strokeOpacity={i % 4 === 0 ? '.7' : '.3'}
+                            />
+                          ))}
+                          <circle
+                            r="58"
+                            fill="none"
+                            stroke="var(--accent)"
+                            strokeOpacity=".55"
+                            strokeWidth="1.5"
+                          />
+                          <circle
+                            r="46"
+                            fill="none"
+                            stroke="var(--accent-soft)"
+                            strokeOpacity=".5"
+                            strokeDasharray="1 6"
+                            strokeLinecap="round"
+                          />
+                          <g stroke="var(--accent-soft)" strokeOpacity=".7" strokeWidth="1">
+                            <line x1="-96" y1="0" x2="-66" y2="0" />
+                            <line x1="66" y1="0" x2="96" y2="0" />
+                            <line x1="0" y1="-96" x2="0" y2="-86" />
+                            <line x1="0" y1="86" x2="0" y2="96" />
+                          </g>
+                          <text
+                            y="-2"
+                            textAnchor="middle"
+                            fill="var(--foreground)"
+                            fontFamily="var(--font-display)"
+                            fontSize="30"
+                          >
+                            Ø 90
+                          </text>
+                          <text
+                            y="16"
+                            textAnchor="middle"
+                            fill="var(--muted)"
+                            fontFamily="var(--font-sans)"
+                            fontSize="9"
+                            letterSpacing="2"
+                          >
+                            MILÍMETROS
+                          </text>
+                        </g>
 
-                    <g stroke="var(--accent-soft)" strokeOpacity=".55" strokeWidth="1">
-                      <line x1="84" y1="142" x2="84" y2="380" />
-                      <line x1="78" y1="142" x2="90" y2="142" />
-                      <line x1="78" y1="380" x2="90" y2="380" />
-                      <line x1="120" y1="410" x2="300" y2="410" />
-                      <line x1="120" y1="404" x2="120" y2="416" />
-                      <line x1="300" y1="404" x2="300" y2="416" />
-                    </g>
+                        <text
+                          x="312"
+                          y="34"
+                          textAnchor="end"
+                          fill="var(--accent-soft)"
+                          fontFamily="var(--font-sans)"
+                          fontSize="9"
+                          fontWeight="700"
+                          letterSpacing="1.5"
+                        >
+                          GRABADO LÁSER
+                        </text>
+                        <path
+                          d="M312 42 H286"
+                          stroke="var(--accent-soft)"
+                          strokeOpacity=".55"
+                        />
+                      </svg>
+                    </div>
 
-                    <g fill="var(--muted-strong)" fontFamily="var(--font-sans)" fontSize="10">
-                      <text x="52" y="265" transform="rotate(-90 52 265)" textAnchor="middle">
-                        Ø 90 mm
-                      </text>
-                      <text x="210" y="432" textAnchor="middle">
-                        ALTO 130 mm
-                      </text>
-                      <text x="210" y="174" textAnchor="middle" fill="var(--accent)">
-                        GRABADO
-                      </text>
-                    </g>
-
-                    <g fill="var(--foreground)" fillOpacity=".7" fontFamily="var(--font-sans)" fontSize="9">
-                      <text x="320" y="150">1 / 1</text>
-                      <text x="320" y="164">DISEÑO</text>
-                    </g>
-                  </svg>
+                    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line text-left">
+                      {[
+                        ['Cuerpo', 'Cuero'],
+                        ['Virola', 'Alpaca'],
+                        ['Grabado', 'Láser'],
+                      ].map(([label, value]) => (
+                        <div key={label} className="bg-background/70 px-3 py-2">
+                          <dt className="text-[9px] font-bold uppercase tracking-[.16em] text-muted">
+                            {label}
+                          </dt>
+                          <dd className="mt-0.5 text-xs font-semibold text-foreground">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
 
                   <div className="absolute left-3 top-3 rounded border border-line bg-background/70 px-2 py-1 text-[9px] font-bold uppercase tracking-[.16em] text-muted-strong backdrop-blur">
                     Vista 3D
